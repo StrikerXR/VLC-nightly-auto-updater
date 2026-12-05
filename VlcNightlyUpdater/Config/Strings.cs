@@ -104,12 +104,24 @@ public static class Strings
     public static string SelfUpdateRange(Version to) => $"v{Net.CurrentVersion}  \u2192  v{to}";
     public const string Restarting = "Restarting\u2026";
     public static string RestartingDetail(Version v) => $"Installing v{v}. This window reopens by itself.";
-    public static string SelfAvailable(SelfUpdateInfo i) =>
-        $"Version {i.Version}{(i.PreRelease ? " (pre-release)" : "")} is available (you have {Net.CurrentVersion}).";
     public static string SelfFailed(string why) => $"Automatic update failed: {why}";
     public static string SelfAvailablePortable(SelfUpdateInfo i) =>
         $"Version {i.Version} is available (you have {Net.CurrentVersion}). This portable copy doesn't update itself: download the new zip.";
     public const string UpdateNow = "Update now";
+
+    // ---- updater update banner ----
+    public static string SelfBannerTitle(Version v) => $"Updater {v} is ready";
+    public static string SelfBannerPortable(Version v) => $"Updater {v} is available";
+    public static string SelfBannerRange(Version v) => $"You have {Net.CurrentVersion}";
+    public static string SelfBannerMeta(SelfUpdateInfo i) =>
+        Format.Join(i.SizeBytes > 0 ? Format.Bytes(i.SizeBytes) : null,
+            i.PublishedAt is { } d ? $"released {Format.Day(d)}" : null,
+            "checksum checked");
+    public const string SelfBannerNotes = "What's new";
+    public const string LaterDismiss = "Later";
+    public static string SelfLaterNote(Version v) => $"The updater will remind you about {v} on the next check.";
+    public static string RateLimited(DateTimeOffset resetAt) =>
+        $"GitHub's rate limit is reached. Try again after {resetAt.ToLocalTime():t}.";
 
     // ---- "What's new" dialogs ----
     public static string UpdateDialogTitle(Version v) => $"VLC Nightly Updater {v} is out";
@@ -145,14 +157,40 @@ public static class Strings
         $"Version {v} is available. Open VLC Nightly Updater to install it.";
     public static string BackgroundDownloaded(string folder, VlcArch a) =>
         $"{folder} ({a.Label()}) is downloaded and ready. Open to install.";
+    public static string NightlyBody(string folder, VlcArch a) =>
+        $"{folder} ({a.Label()}). Open VLC Nightly Updater to install it.";
+    public const string NightlyTitle = "New VLC nightly available";
     public const string ToastSkip = "Skip this build";
+    public const string ToastRemind = "Remind me later";
+    public const string BackgroundBothTitle = "VLC and the updater have updates";
+    public static string BackgroundBoth(string folder, VlcArch a, Version self) =>
+        $"{folder} ({a.Label()}) and updater {self}. Open to install both.";
     public const string SkippedFromToastTitle = "Build skipped";
     public static string SkippedFromToast(string build) => $"{build} was skipped. You'll be told about the next nightly.";
+    public const string SnoozedTitle = "Reminder set";
+    public static string SnoozedDetail(DateTime until) => $"The next reminder comes after {until:MMM d, HH:mm}.";
+
+    // ---- background check (Settings card + the headless run) ----
+    public const string BackgroundActivity = "Background check";
+    public const string BackgroundInstalledOnly = "Only available in the installed copy of the updater.";
+    public const string BackgroundOff = "Off: nothing runs in the background.";
+    public const string BackgroundNeverRan = "Hasn't run yet.";
+    public const string BackgroundChecking = "Running a background check\u2026";
+    public const string BackgroundCheckDone = "Background check done";
+    public static string BackgroundEvery(int hours) => hours == 24 ? "Once a day" : hours == 1 ? "Every hour" : $"Every {hours} hours";
+    public static string BackgroundLastRun(DateTime when, string? result) =>
+        $"Last check {Format.When(when)}{(string.IsNullOrWhiteSpace(result) ? "" : Format.Dot + result)}";
+    public static string BackgroundUpToDate(string folder) => $"up to date ({folder})";
+    public static string BackgroundNewNightly(string folder, bool downloaded) =>
+        downloaded ? $"{folder} downloaded and ready" : $"new nightly {folder}";
+    public static string BackgroundUpdaterOnly(Version v) => $"updater {v} available";
+    public static string BackgroundBothReady(string folder, Version v) => $"{folder} and updater {v} available";
+    public const string BackgroundNoVlc = "VLC not found, so there is nothing to compare";
+    public static string BackgroundPaused(DateTime until) => $"paused until {until:MMM d, HH:mm}";
+    public static string BackgroundFailed(string why) => $"couldn't check: {why}";
+    public static string BackgroundTaskFailed(string why) => $"Couldn't set up background checks: {why}";
 
     // ---- tabs: settings / builds ----
-    public const string BackgroundOn = "On: a scheduled task checks at sign-in and every 6 hours and shows a notification with Update now and Skip this build buttons. It never installs by itself.";
-    public const string BackgroundOff = "Off: nothing runs in the background.";
-    public const string BackgroundInstalledOnly = "Only available in the installed copy of the updater.";
     public const string BackgroundOnFailed = "Couldn't turn on background checks";
     public const string BackgroundOffFailed = "Couldn't turn off background checks";
     public const string PickBuild = "Pick a build\u2026";

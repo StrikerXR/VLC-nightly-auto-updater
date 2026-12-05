@@ -26,9 +26,11 @@
 
     <!-- Shape -->
     <CornerRadius x:Key="VnuCardRadius">12</CornerRadius>
+    <CornerRadius x:Key="VnuHeroRadius">16</CornerRadius>
     <CornerRadius x:Key="VnuChipRadius">6</CornerRadius>
+    <CornerRadius x:Key="VnuPillRadius">99</CornerRadius>
 
-    <!-- Text emphasis (opacity) -->
+    <!-- Type emphasis (opacity) -->
     <x:Double x:Key="VnuMutedOpacity">0.7</x:Double>
     <x:Double x:Key="VnuSubtleOpacity">0.6</x:Double>
 </ResourceDictionary>

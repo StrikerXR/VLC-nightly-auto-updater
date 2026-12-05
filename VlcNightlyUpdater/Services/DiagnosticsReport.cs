@@ -48,6 +48,9 @@ public static class DiagnosticsReport
         Line("  What's new", OnOff(s.ShowWhatsNew));
         Line("  Pre-releases", OnOff(s.AllowPreRelease));
         Line("  Background", OnOff(s.BackgroundCheck));
+        Line("  Background every", $"{s.BackgroundEveryHours} h");
+        Line("  Background last", s.LastBackgroundRun?.ToString("yyyy-MM-dd HH:mm"));
+        Line("  Background found", s.LastBackgroundResult);
         Line("  CPU override", s.ArchOverride);
         Line("  Cache keeps", s.CacheKeep.ToString());
         Line("  Check every", $"{s.AutoCheckHours} h");

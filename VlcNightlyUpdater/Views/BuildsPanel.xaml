@@ -3,9 +3,14 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Builds tab: install an older/specific nightly (rollback or reinstall) and manage the offline cache. -->
+    <!--
+      Builds tab: install an older/specific nightly (rollback or reinstall), the install history, the activity log
+      and the offline installer cache. Lists are item templates bound to pre-formatted lines (Strings.HistoryLine /
+      Strings.ActivityLine), so the text rules stay in one place.
+    -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="12">
+        <StackPanel Spacing="14" Padding="0,2,0,10">
+
             <Border Style="{StaticResource VnuCard}">
                 <StackPanel Spacing="10">
                     <TextBlock Text="Install a specific build (rollback or reinstall)" Style="{StaticResource VnuLabel}" />
@@ -29,21 +34,45 @@
             </Border>
 
             <Border Style="{StaticResource VnuCard}">
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="6">
                     <TextBlock Text="Recent installs" Style="{StaticResource VnuLabel}" />
-                    <TextBlock x:Name="HistoryText" Style="{StaticResource VnuMono}" FontSize="12"
-                               TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <ItemsControl x:Name="HistoryList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Style="{StaticResource VnuMono}" FontSize="12"
+                                           TextWrapping="Wrap" Margin="0,0,0,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="HistoryNoneText" Style="{StaticResource VnuLabel}" TextWrapping="Wrap"
+                               Visibility="Collapsed" />
                 </StackPanel>
             </Border>
 
             <!-- Checks, installs and problems, newest first (kept after the window closes). Filled by SetActivity. -->
             <Border Style="{StaticResource VnuCard}">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Recent activity" Style="{StaticResource VnuLabel}" />
-                    <TextBlock x:Name="ActivityText" Style="{StaticResource VnuMono}" FontSize="12"
-                               TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                    <HyperlinkButton x:Name="ClearActivityLink" Content="Clear activity" IsEnabled="False"
-                                     Click="ClearActivityLink_Click" HorizontalAlignment="Left" Padding="0,2" />
+                <StackPanel Spacing="6">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Recent activity" Style="{StaticResource VnuLabel}" VerticalAlignment="Center" />
+                        <Button x:Name="ClearActivityButton" Grid.Column="1" Click="ClearActivityButton_Click"
+                                ToolTipService.ToolTip="Clear activity">
+                            <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                        </Button>
+                    </Grid>
+                    <ItemsControl x:Name="ActivityList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="12.5" TextWrapping="Wrap" Opacity="0.85"
+                                           Margin="0,0,0,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="ActivityNoneText" Style="{StaticResource VnuLabel}" TextWrapping="Wrap"
+                               Visibility="Collapsed" />
                 </StackPanel>
             </Border>
 

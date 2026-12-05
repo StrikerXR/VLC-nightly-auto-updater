@@ -38,6 +38,15 @@ public sealed class AppState
     public bool AllowPreRelease { get; set; }
     /// <summary>OFF by default. true = a per-user scheduled task notifies about new nightlies.</summary>
     public bool BackgroundCheck { get; set; }
+    /// <summary>Hours between background checks. Clamped on use (see <see cref="AppConfig.BackgroundIntervalChoices"/>).</summary>
+    public int BackgroundEveryHours { get; set; } = AppConfig.BackgroundEveryHours;
+    /// <summary>What the scheduled task was built with (interval + exe + version). A mismatch means "recreate it".</summary>
+    public string? BackgroundTaskSignature { get; set; }
+    /// <summary>When the background check last ran, and what it found (short line for the Settings card).</summary>
+    public DateTime? LastBackgroundRun { get; set; }
+    public string? LastBackgroundResult { get; set; }
+    /// <summary>"Remind me later" on a notification: stay quiet until then. Null = not snoozed.</summary>
+    public DateTime? BackgroundSnoozeUntil { get; set; }
     /// <summary>"auto" (match the installed VLC), or "x64" / "arm64". Only shown on ARM64 PCs.</summary>
     public string ArchOverride { get; set; } = "auto";
     /// <summary>Chosen accent color: "orange" (default), "system", "blue", "teal", "green", "purple", "pink", "red", "amber".</summary>
@@ -66,6 +75,8 @@ public sealed class AppState
     public string? LastNotifiedBuild { get; set; }
     /// <summary>Newest updater version the background check already notified about.</summary>
     public string? LastNotifiedSelfVersion { get; set; }
+    /// <summary>Updater version the user said "Later" to: banner only, no dialog, until a newer one shows up.</summary>
+    public string? SelfUpdateLaterVersion { get; set; }
 }
 
 /// <summary>One line of the install history. A plain class so System.Text.Json round-trips it without ceremony.</summary>

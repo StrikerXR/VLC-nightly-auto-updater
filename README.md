@@ -14,6 +14,13 @@ The UI is split into small views in `VlcNightlyUpdater/Views/`, flows in `MainWi
 each live in one file (`Config/`, `Theme/`). `python tools/make_icons.py` regenerates the app icons.
 
 ## Features
+- **Background checks you can steer** (new in 6.1.0): pick how often Windows looks (1, 3, 6, 12 or 24 hours). Settings shows
+  when the last check ran and what it found, and *Run a check now* does one on the spot
+- **Remind me later** (new in 6.1.0): a third button on the notification; it stays quiet for a day. Nothing is shown
+  between 23:00 and 07:00 either, and a new nightly plus a new updater version arrive as one notification
+- **A real update banner** (new in 6.1.0): a newer updater version shows its size, release date and notes, with
+  *Update and restart* or *Later*. The background check can fetch and verify the setup ahead of time, so the install
+  starts straight away
 - **Pause automatic installs** (new in 6.0.0): Settings holds automatic installs for 1, 7 or 30 days. *Update now* still installs
 - **Activity log** (new in 6.0.0): the Builds tab lists recent checks, installs and problems, and keeps them after you close the window. *Clear activity* empties it
 - **Undo last update** (new in 5.1): one button goes back to the build you had before, from the cached installer (works offline)
@@ -68,19 +75,28 @@ anything, never creates the background task or registry keys, and when a new ver
 opens the download page. It still updates VLC itself exactly like the installed copy. Delete `portable.flag` to turn it into a normal copy.
 
 ## Background update checks (optional, off by default)
-Settings > "Notify me about new nightlies". It only works in the installed copy.
+Settings > "Check for new nightlies in the background". It only works in the installed copy.
 
 - **Off (default):** nothing is registered with Windows and nothing runs. Each time the app opens with the option off,
   it also deletes any leftover task/keys, so the switch is always the source of truth.
 - **On:** the app creates one per-user scheduled task (`VlcNightlyUpdater Background Check`, no admin needed) that
-  starts `VlcNightlyUpdater.exe --background-check` at sign-in and every 6 hours. That run has no window: it asks
-  VideoLAN for the newest nightly for your CPU type, shows a Windows notification if it is newer than your installed
-  build (once per build), and exits. It **never installs anything**; click the notification to open the app.
-  It also adds two small per-user registry keys so Windows can show the notification and open the app when you click it
+  starts `VlcNightlyUpdater.exe --background-check` at sign-in and then every 1, 3, 6, 12 or 24 hours — whatever you
+  picked. Each run is spread a few minutes so every PC doesn't ask VideoLAN at the same second. That run has no window:
+  it asks VideoLAN for the newest nightly for your CPU type, shows a Windows notification if it is newer than your
+  installed build (once per build), and exits. It **never installs anything**; click the notification to open the app.
+  When automatic installs are on it also pre-downloads the verified installer, so *Update now* is instant.
+- **Only when it makes sense:** nothing is shown between 23:00 and 07:00 (the next check after that tells you), while
+  *Pause automatic installs* is running, while a *Remind me later* is pending, or for a build you skipped. A new nightly
+  and a new updater version arrive as a single notification. **Run a check now** in Settings does the same check on the
+  spot, without a notification, and the card shows when the last one ran and what it found.
+- **It repairs itself:** if you change the interval, or the app moves or is updated, the task is rebuilt on the next
+  start, so it always runs the updater you actually have.
+- **Registry:** two small per-user keys so Windows can show the notification and open the app when you click it
   (`HKCU\Software\Classes\AppUserModelId\StrikerXR.VlcNightlyUpdater` and `HKCU\Software\Classes\vlcnightlyupdater`).
-- **Notification buttons (5.1):** the nightly notification has *Update now* (opens the app and starts the install; it still asks
-  before closing VLC and never switches CPU type without asking) and *Skip this build* (recorded without opening a window, then a
-  small confirmation notification). They start the exe with `vlcnightlyupdater:update` / `vlcnightlyupdater:skip?build=<folder>`.
+- **Notification buttons:** the nightly notification has *Update now* (opens the app and starts the install; it still asks
+  before closing VLC and never switches CPU type without asking), *Skip this build* (recorded without opening a window,
+  then a small confirmation notification) and *Remind me later* (a day of quiet). They start the exe with
+  `vlcnightlyupdater:update`, `vlcnightlyupdater:skip?build=<folder>` and `vlcnightlyupdater:snooze?build=<folder>`.
   If the app is already open, a button only brings it to the front. Skipped builds are never notified about.
 - Turning it off, or uninstalling, removes the task and those keys.
 
@@ -107,12 +123,17 @@ installed. It only self-updates the installed copy (never a build-folder, portab
 never blocks the VLC update. Turn it off in Settings ("Keep this updater up to date"), and you get
 an "Update now" banner instead.
 
+A newer version shows a banner with its size, release date, *What's new* and *Later*; **Later** means "not this
+version again", and the next newer one asks properly. A downloaded and verified setup is kept for a few days, so a
+second attempt (or the background check's own pre-download) starts the installer without downloading anything again.
+If GitHub's hourly rate limit is reached, the banner says when it will answer again.
+
 Updating from 1.x: 1.x can't self-update, so install a 2.0 setup once by hand. It upgrades the old install in place.
 
 ## Versioning (one version for everything)
-`VERSION` holds the full version (currently `6.0.0`) and that exact number is used for the app, the installers, the
-exe names (`VlcNightlyUpdater-Setup-6.0.0-x64.exe`), the git tag (`v6.0.0`) and the GitHub Release. An installed
-`5.2.x` sees `6.0.0` as newer and updates itself. To ship the next version, edit `VERSION` (e.g. `5.2.3`) and run
+`VERSION` holds the full version (currently `6.1.0`) and that exact number is used for the app, the installers, the
+exe names (`VlcNightlyUpdater-Setup-6.1.0-x64.exe`), the git tag (`v6.1.0`) and the GitHub Release. An installed
+`6.0.x` sees `6.1.0` as newer and updates itself. To ship the next version, edit `VERSION` (e.g. `6.1.1`) and run
 the workflow. Re-running the workflow for the same version just replaces that release's files.
 
 ## Releases / CI

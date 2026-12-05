@@ -1,3 +1,4 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -6,14 +7,17 @@ using VlcNightlyUpdater.Services;
 namespace VlcNightlyUpdater.Views;
 
 /// <summary>
-/// Reads/writes AppState for every setting. To add a setting: AppState property + a ToggleRow in the .xaml
-/// + two lines here (load it, save it). Raises RecheckRequested when a change means "look for updates again".
+/// Reads/writes AppState for every setting. To add a setting: AppState property + a ToggleRow (or a picker) in the
+/// .xaml + two lines here (load it, save it). Views stay dumb: this class never touches the scheduler, the network
+/// or another view — it raises an event and MainWindow does the work.
 /// </summary>
 public sealed partial class SettingsPanel : UserControl
 {
     private AppState _state = new();
     private bool _loading;
     private readonly string _diagnosticsLabel;
+    private readonly List<Button> _accentButtons = new();
+    private readonly Dictionary<string, Border> _accentRings = new(StringComparer.OrdinalIgnoreCase);
 
     public event EventHandler? RecheckRequested;
     public event EventHandler<string>? AccentChanged;
@@ -28,6 +32,13 @@ public sealed partial class SettingsPanel : UserControl
     /// <summary>"Reset settings" was pressed (MainWindow asks first and does the work).</summary>
     public event EventHandler? ResetRequested;
 
+    /// <summary>The background switch was flipped: MainWindow creates or removes the scheduled task.</summary>
+    public event EventHandler<bool>? BackgroundChanged;
+    /// <summary>A new background interval was picked: MainWindow rebuilds the task with it.</summary>
+    public event EventHandler<int>? BackgroundIntervalChanged;
+    /// <summary>"Run a check now" was pressed.</summary>
+    public event EventHandler? BackgroundCheckNowRequested;
+
     public SettingsPanel()
     {
         InitializeComponent();
@@ -41,14 +52,20 @@ public sealed partial class SettingsPanel : UserControl
         PreRow.Toggled += (_, _) =>
         {
             Save(s => s.AllowPreRelease = PreRow.IsOn);
-            RecheckRequested?.Invoke(this, EventArgs.Empty); // new setting changes which updater version counts as "newest"
+            RecheckRequested?.Invoke(this, EventArgs.Empty); // changes which updater version counts as "newest"
         };
         TopRow.Toggled += (_, _) =>
         {
             Save(s => s.AlwaysOnTop = TopRow.IsOn);
             AlwaysOnTopChanged?.Invoke(this, TopRow.IsOn);
         };
-        BgRow.Toggled += async (_, _) => await ApplyBackgroundAsync(BgRow.IsOn);
+        BgRow.Toggled += (_, _) =>
+        {
+            if (_loading) return;
+            Save(s => s.BackgroundCheck = BgRow.IsOn);
+            BgOptions.Visibility = BgRow.IsOn ? Visibility.Visible : Visibility.Collapsed;
+            BackgroundChanged?.Invoke(this, BgRow.IsOn);
+        };
     }
 
     public void Load(AppState state)
@@ -61,30 +78,31 @@ public sealed partial class SettingsPanel : UserControl
         SelfRow.IsOn = state.AutoUpdateSelf;
         PreRow.IsOn = state.AllowPreRelease;
         WhatsNewRow.IsOn = state.ShowWhatsNew;
-        BgRow.IsOn = state.BackgroundCheck;
         TopRow.IsOn = state.AlwaysOnTop;
         BuildIntervalPicker();
         BuildArchPicker();
-        BuildAccentPicker();
+        BuildAccentRow();
         BuildCachePicker();
         BuildPausePicker();
+        BuildBackgroundPicker();
+        ReloadBackground();
         _loading = false;
 
         ModeText.Text = Portable.IsPortable ? Strings.PortableNote : Strings.InstalledNote;
         RepoLink.NavigateUri = new Uri(AppConfig.RepoUrl);
         ReleasesLink.NavigateUri = new Uri(AppConfig.RepoUrl + "/releases");
-        SyncBackground();
     }
 
-    /// <summary>Disables the pickers while an action runs.</summary>
+    /// <summary>Disables the controls while an action runs.</summary>
     public void SetBusy(bool busy)
     {
         ArchPicker.IsEnabled = !busy;
-        AccentPicker.IsEnabled = !busy;
         CachePicker.IsEnabled = !busy;
         PausePicker.IsEnabled = !busy;
         IntervalPicker.IsEnabled = !busy;
         ResetLink.IsEnabled = !busy;
+        foreach (var b in _accentButtons) b.IsEnabled = !busy;
+        SetBackgroundBusy(busy);
     }
 
     private void ResetLink_Click(object sender, RoutedEventArgs e) => ResetRequested?.Invoke(this, EventArgs.Empty);
@@ -163,47 +181,72 @@ public sealed partial class SettingsPanel : UserControl
         _loading = false;
     }
 
-    // ---------- accent color ----------
+    // ---------- accent color (a row of swatches, built from ThemeService.Options) ----------
 
-    private void BuildAccentPicker()
+    private void BuildAccentRow()
     {
-        AccentPicker.Items.Clear();
+        AccentRow.Children.Clear();
+        _accentButtons.Clear();
+        _accentRings.Clear();
+
         foreach (var opt in ThemeService.Options)
         {
             var dot = new Border
             {
-                Width = 14,
-                Height = 14,
-                CornerRadius = new CornerRadius(7),
-                Background = new SolidColorBrush(opt.PreviewColor),
-                VerticalAlignment = VerticalAlignment.Center
+                Width = 20,
+                Height = 20,
+                CornerRadius = new CornerRadius(10),
+                Background = new SolidColorBrush(opt.PreviewColor)
             };
-            var label = new TextBlock
+            var ring = new Border
             {
-                Text = opt.Name,
-                VerticalAlignment = VerticalAlignment.Center
+                Padding = new Thickness(3),
+                CornerRadius = new CornerRadius(14),
+                BorderThickness = new Thickness(2),
+                BorderBrush = new SolidColorBrush(Colors.Transparent),
+                Child = dot
             };
-            var panel = new StackPanel
+            var button = new Button
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = 10,
-                Children = { dot, label }
+                Content = ring,
+                Padding = new Thickness(0),
+                MinWidth = 0,
+                Background = new SolidColorBrush(Colors.Transparent),
+                BorderThickness = new Thickness(0),
+                CornerRadius = new CornerRadius(16)
             };
-            AccentPicker.Items.Add(new ComboBoxItem { Content = panel, Tag = opt.Key });
+            ToolTipService.SetToolTip(button, opt.Name);
+
+            var key = opt.Key;
+            button.Click += (_, _) => ChooseAccent(key);
+
+            _accentRings[key] = ring;
+            _accentButtons.Add(button);
+            AccentRow.Children.Add(button);
         }
 
-        var want = _state.AccentColor;
-        AccentPicker.SelectedItem = AccentPicker.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == want)
-                                    ?? AccentPicker.Items[0];
+        MarkAccent(_state.AccentColor);
     }
 
-    private void AccentPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ChooseAccent(string key)
     {
-        if (_loading || AccentPicker.SelectedItem is not ComboBoxItem { Tag: string key }) return;
-        if (_state.AccentColor == key) return;
-        Save(s => s.AccentColor = key);
-        ThemeService.ApplyAccent(key);
-        AccentChanged?.Invoke(this, key);
+        if (!_loading && !string.Equals(_state.AccentColor, key, StringComparison.OrdinalIgnoreCase))
+        {
+            Save(s => s.AccentColor = key);
+            ThemeService.ApplyAccent(key);
+            AccentChanged?.Invoke(this, key);
+        }
+        MarkAccent(key);
+    }
+
+    /// <summary>Puts the ring on the chosen swatch (and on Orange when the saved value isn't one of the options).</summary>
+    private void MarkAccent(string key)
+    {
+        var active = _accentRings.ContainsKey(key) ? key : "orange";
+        var brand = (Brush)Application.Current.Resources["VnuBrandBrush"];
+        var clear = new SolidColorBrush(Colors.Transparent);
+        foreach (var (k, ring) in _accentRings)
+            ring.BorderBrush = string.Equals(k, active, StringComparison.OrdinalIgnoreCase) ? brand : clear;
     }
 
     // ---------- installers kept (offline rollback / undo) ----------
@@ -253,57 +296,51 @@ public sealed partial class SettingsPanel : UserControl
 
     // ---------- optional background check ----------
 
-    private string BackgroundNote(bool on) => on ? Strings.BackgroundOn : Strings.BackgroundOff;
-
-    /// <summary>Makes Windows match the saved switch (OFF removes any leftover task/keys). Runs off the UI thread.</summary>
-    private void SyncBackground()
+    private void BuildBackgroundPicker()
     {
-        if (!SelfUpdater.IsInstalledCopy())
-        {
-            // A build-folder copy can't own a scheduled task: it would point at a path that goes away.
-            BgRow.IsEnabled = false;
-            BgRow.Hint = Strings.BackgroundInstalledOnly;
-            return;
-        }
+        BgIntervalPicker.Items.Clear();
+        foreach (var hours in AppConfig.BackgroundIntervalChoices)
+            BgIntervalPicker.Items.Add(new ComboBoxItem { Content = Strings.BackgroundEvery(hours), Tag = hours });
 
-        BgRow.Hint = BackgroundNote(_state.BackgroundCheck);
-        var on = _state.BackgroundCheck;
-        _ = Task.Run(() =>
-        {
-            try { if (on) BackgroundCheck.Enable(); else BackgroundCheck.Disable(); }
-            catch { /* best-effort refresh; the toggle itself reports errors */ }
-        });
+        var items = BgIntervalPicker.Items.OfType<ComboBoxItem>().ToList();
+        BgIntervalPicker.SelectedItem = items.FirstOrDefault(i => (int)i.Tag == _state.BackgroundEveryHours) ?? items[1];
     }
 
-    private async Task ApplyBackgroundAsync(bool on)
+    private void BgIntervalPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        BgRow.IsEnabled = false;
-        try
-        {
-            await Task.Run(() => { if (on) BackgroundCheck.Enable(); else BackgroundCheck.Disable(); });
-            _state.BackgroundCheck = on;
-            if (!on)
-            {
-                _state.LastNotifiedBuild = null;
-                _state.LastNotifiedSelfVersion = null;
-            }
-            StateStore.Save(_state);
-            BgRow.Hint = BackgroundNote(on);
-        }
-        catch (Exception ex)
-        {
-            BgRow.IsOn = !on; // quiet revert
-            await new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                Title = on ? Strings.BackgroundOnFailed : Strings.BackgroundOffFailed,
-                Content = ex.Message,
-                CloseButtonText = Strings.Ok
-            }.ShowAsync();
-        }
-        finally
-        {
-            BgRow.IsEnabled = true;
-        }
+        if (_loading || BgIntervalPicker.SelectedItem is not ComboBoxItem { Tag: int hours }) return;
+        if (_state.BackgroundEveryHours == hours) return;
+        Save(s => s.BackgroundEveryHours = hours);
+        BackgroundIntervalChanged?.Invoke(this, hours);
+    }
+
+    private void BgNowLink_Click(object sender, RoutedEventArgs e) => BackgroundCheckNowRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Re-reads the switch and the interval from the state (used after MainWindow changed them).</summary>
+    public void ReloadBackground()
+    {
+        var outer = _loading; // Load() calls this while it is still filling the controls
+        _loading = true;
+        BgRow.IsOn = _state.BackgroundCheck;
+        BgOptions.Visibility = _state.BackgroundCheck ? Visibility.Visible : Visibility.Collapsed;
+        var items = BgIntervalPicker.Items.OfType<ComboBoxItem>().ToList();
+        BgIntervalPicker.SelectedItem = items.FirstOrDefault(i => (int)i.Tag == _state.BackgroundEveryHours) ?? items[1];
+        BgRow.Hint = SelfUpdater.IsInstalledCopy() ? "" : Strings.BackgroundInstalledOnly;
+        _loading = outer;
+
+        SetBackgroundBusy(false);
+        SetBackgroundStatus(BackgroundCheck.Describe(_state));
+    }
+
+    /// <summary>The line under the background switch: when it last ran and what it found.</summary>
+    public void SetBackgroundStatus(string text) => BgStatusText.Text = text;
+
+    /// <summary>Greys out the background controls while MainWindow creates/removes the task or runs a check.</summary>
+    public void SetBackgroundBusy(bool busy)
+    {
+        var usable = SelfUpdater.IsInstalledCopy();
+        BgRow.IsEnabled = usable && !busy;
+        BgIntervalPicker.IsEnabled = usable && !busy;
+        BgNowLink.IsEnabled = usable && !busy && _state.BackgroundCheck;
     }
 }

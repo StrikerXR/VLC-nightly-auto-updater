@@ -168,7 +168,7 @@ public sealed partial class MainWindow
         }
 
         if (p.Total > 0) Status.SetPercent(p.Percent); else Status.SetIndeterminate();
-        Status.SetTitle(p.Total > 0 ? $"{title}\u2026 {p.Percent:0}%" : $"{title}\u2026");
+        Status.SetTitle($"{title}\u2026");
 
         Status.SetDetail(Format.Join(
             p.Total > 0 ? $"{Format.Bytes(p.Received)} of {Format.Bytes(p.Total)}" : Format.Bytes(p.Received),

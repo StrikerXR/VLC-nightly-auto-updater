@@ -6,11 +6,12 @@
 
     <!--
       THE SHELL. Layout only: every block below is its own file in Views/.
-      Window title and size come from AppConfig (set in MainWindow.Chrome.cs).
+      Top to bottom: title bar (drag region) → update banner (only when needed) → status card → tiles →
+      tabs → the selected panel → action bar. Window title and size come from AppConfig (MainWindow.Chrome.cs).
     -->
     <Grid x:Name="Root">
         <Grid.RowDefinitions>
-            <RowDefinition Height="48" />
+            <RowDefinition Height="50" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -18,13 +19,14 @@
         <Grid x:Name="TitleBarArea" Padding="16,0,0,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Image x:Name="LogoImage" Width="20" Height="20" VerticalAlignment="Center" />
-                <TextBlock Text="VLC Nightly Updater" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
-                <TextBlock x:Name="VersionText" Style="{StaticResource CaptionTextBlockStyle}"
-                           VerticalAlignment="Center" Opacity="0.5" />
+                <TextBlock Text="VLC Nightly Updater" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Border Style="{StaticResource VnuPill}" Padding="9,1">
+                    <TextBlock x:Name="VersionText" Style="{StaticResource VnuPillText}" />
+                </Border>
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Padding="24,4,24,20" RowSpacing="12">
+        <Grid Grid.Row="1" Padding="24,4,24,18" RowSpacing="12">
             <!-- The only motion in the app: the blocks glide in one after another when the window opens. -->
             <Grid.ChildrenTransitions>
                 <TransitionCollection>
@@ -40,13 +42,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel Spacing="12">
-                <!-- Shown when a newer updater exists and automatic self-update is off (or failed) -->
-                <InfoBar x:Name="SelfUpdateBar" IsOpen="False" IsClosable="False" Severity="Informational"
-                         Title="Updater update available" Message="">
-                    <InfoBar.ActionButton>
-                        <Button x:Name="SelfUpdateButton" Content="Update now" Click="SelfUpdateButton_Click" />
-                    </InfoBar.ActionButton>
-                </InfoBar>
+                <!-- Shown when a newer updater exists (or its update failed); see Views/UpdateBanner.xaml -->
+                <v:UpdateBanner x:Name="Banner" />
                 <v:StatusCard x:Name="Status" />
             </StackPanel>
 
