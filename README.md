@@ -14,6 +14,8 @@ The UI is split into small views in `VlcNightlyUpdater/Views/`, flows in `MainWi
 each live in one file (`Config/`, `Theme/`). `python tools/make_icons.py` regenerates the app icons.
 
 ## Features
+- **Pause automatic installs** (new in 6.0.0): Settings holds automatic installs for 1, 7 or 30 days. *Update now* still installs
+- **Activity log** (new in 6.0.0): the Builds tab lists recent checks, installs and problems, and keeps them after you close the window. *Clear activity* empties it
 - **Undo last update** (new in 5.1): one button goes back to the build you had before, from the cached installer (works offline)
   or by downloading it again. The build you backed out of is skipped. Same CPU type only
 - **Install when VLC closes** (new in 5.1): if VLC is open, choose *Wait until VLC closes* (or turn on *Wait for VLC instead of
@@ -108,9 +110,9 @@ an "Update now" banner instead.
 Updating from 1.x: 1.x can't self-update, so install a 2.0 setup once by hand. It upgrades the old install in place.
 
 ## Versioning (one version for everything)
-`VERSION` holds the full version (currently `5.2.2`) and that exact number is used for the app, the installers, the
-exe names (`VlcNightlyUpdater-Setup-5.2.2-x64.exe`), the git tag (`v5.2.2`) and the GitHub Release. An installed
-`5.1.x` sees `5.2.2` as newer and updates itself. To ship the next version, edit `VERSION` (e.g. `5.2.3`) and run
+`VERSION` holds the full version (currently `6.0.0`) and that exact number is used for the app, the installers, the
+exe names (`VlcNightlyUpdater-Setup-6.0.0-x64.exe`), the git tag (`v6.0.0`) and the GitHub Release. An installed
+`5.2.x` sees `6.0.0` as newer and updates itself. To ship the next version, edit `VERSION` (e.g. `5.2.3`) and run
 the workflow. Re-running the workflow for the same version just replaces that release's files.
 
 ## Releases / CI

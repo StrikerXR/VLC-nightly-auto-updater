@@ -20,6 +20,7 @@ namespace VlcNightlyUpdater;
 ///   MainWindow.Diagnostics.cs "Copy diagnostics"
 ///   MainWindow.Shortcuts.cs   keyboard shortcuts
 ///   MainWindow.Comfort.cs     keep on top, check interval, reset settings, un-skip
+///   MainWindow.Activity.cs    the activity log (Builds tab)
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -54,6 +55,7 @@ public sealed partial class MainWindow : Window
         SelfUpdater.CleanupStale();
         Builds.Refresh();
         Builds.SetHistory(_state.History);
+        Builds.SetActivity(ActivityLog.Load());
         Tiles.SetInstalled(_state.InstalledBuild, ArchInfo.ParseKey(_state.InstalledArch));
         Actions.SetLastChecked(_state.LastChecked);
         RefreshUndo();
@@ -64,6 +66,7 @@ public sealed partial class MainWindow : Window
 
         // wiring: views raise events, this file decides what they mean
         Status.CancelClicked += (_, _) => _opCts?.Cancel();
+        Status.Settled += OnStatusSettled;
         Actions.PrimaryClicked += async (_, _) =>
         {
             _retryTimer?.Stop();
@@ -88,6 +91,7 @@ public sealed partial class MainWindow : Window
         Settings.CheckIntervalChanged += (_, _) => ApplyCheckInterval();
         Settings.ResetRequested += async (_, _) => await ResetSettingsAsync();
         Builds.UnskipRequested += async (_, _) => await ClearSkipAsync();
+        Builds.ActivityClearRequested += OnActivityClearRequested;
         Actions.SkipClicked += (_, _) => SkipPendingBuild();
         Actions.UndoClicked += async (_, _) =>
         {

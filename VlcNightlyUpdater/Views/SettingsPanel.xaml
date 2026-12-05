@@ -18,6 +18,16 @@
                 </StackPanel>
             </Border>
 
+            <!-- Holds automatic installs for a while. "Update now" always installs. -->
+            <Border Style="{StaticResource VnuCard}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Pause automatic installs" Style="{StaticResource VnuLabel}" />
+                    <ComboBox x:Name="PausePicker" HorizontalAlignment="Stretch"
+                              SelectionChanged="PausePicker_SelectionChanged" />
+                    <TextBlock x:Name="PauseHintText" Style="{StaticResource VnuLabel}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <!-- How many verified installers stay on disk. Feeds offline rollback and "Undo last update". -->
             <Border Style="{StaticResource VnuCard}">
                 <StackPanel Spacing="8">

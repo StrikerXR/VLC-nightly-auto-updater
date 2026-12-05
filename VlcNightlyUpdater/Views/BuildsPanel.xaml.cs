@@ -19,6 +19,9 @@ public sealed partial class BuildsPanel : UserControl
     /// <summary>"Stop skipping" was pressed.</summary>
     public event EventHandler? UnskipRequested;
 
+    /// <summary>"Clear activity" was pressed (MainWindow empties the log and calls SetActivity again).</summary>
+    public event EventHandler? ActivityClearRequested;
+
     public BuildsPanel()
     {
         InitializeComponent();
@@ -39,6 +42,16 @@ public sealed partial class BuildsPanel : UserControl
         var lines = entries.Select(Strings.HistoryLine).ToList();
         HistoryText.Text = lines.Count == 0 ? Strings.HistoryNone : string.Join("\n", lines);
     }
+
+    /// <summary>Fills the "Recent activity" card (newest first). The log itself is kept by Services/ActivityLog.cs.</summary>
+    public void SetActivity(IEnumerable<ActivityEntry> entries)
+    {
+        var lines = entries.Take(AppConfig.ActivityShown).Select(Strings.ActivityLine).ToList();
+        ActivityText.Text = lines.Count == 0 ? Strings.ActivityNone : string.Join("\n", lines);
+        ClearActivityLink.IsEnabled = lines.Count > 0;
+    }
+
+    private void ClearActivityLink_Click(object sender, RoutedEventArgs e) => ActivityClearRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Shows which build is skipped (null = none) and the button to undo that.</summary>
     public void SetSkipped(string? folder)
@@ -109,7 +122,7 @@ public sealed partial class BuildsPanel : UserControl
 
         CopyBuildLink.Content = Strings.Copied;
         await Task.Delay(1500);
-        CopyBuildLink.Content = "Copy build name";
+        CopyBuildLink.Content = Strings.CopyBuildName;
     }
 
     private void UnskipButton_Click(object sender, RoutedEventArgs e) => UnskipRequested?.Invoke(this, EventArgs.Empty);

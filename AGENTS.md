@@ -53,6 +53,8 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change "Copy diagnostics"                     | `Services/DiagnosticsReport.cs` (text), `MainWindow.Diagnostics.cs` (clipboard), `Views/SettingsPanel.xaml(.cs)` |
 | Change notification buttons / launch links    | `Services/BackgroundCheck.cs` (toast), `Services/LaunchIntent.cs` (links), `App.xaml.cs`, `MainWindow.xaml.cs` |
 | Change the Changes filter                     | `Services/CommitFilter.cs` (rules), `Views/ChangesPanel.xaml(.cs)` |
+| Change the activity log (Builds tab list)     | `Services/ActivityLog.cs` (file + list), `MainWindow.Activity.cs` (what gets logged), `Views/StatusCard.xaml.cs` (`Settled` event), `Views/BuildsPanel.xaml(.cs)` |
+| Change "Pause automatic installs"             | `Services/AppState.cs` (`AutoUpdatePausedUntil`), `MainWindow.Check.cs`, `Views/SettingsPanel.xaml(.cs)`, `MainWindow.Comfort.cs` (reset); choices in `AppConfig.PauseChoiceDays` |
 | Change keyboard shortcuts                     | `MainWindow.Shortcuts.cs`                   |
 | Change keep-on-top, check interval, reset settings, stop skipping | `MainWindow.Comfort.cs`, `Views/SettingsPanel.xaml(.cs)`, `Views/BuildsPanel.xaml(.cs)` |
 | Change how many installers are cached         | `AppConfig.CacheKeepChoices`, `Views/SettingsPanel.xaml(.cs)`, `MainWindow.Install.cs` (`PruneCache`) |

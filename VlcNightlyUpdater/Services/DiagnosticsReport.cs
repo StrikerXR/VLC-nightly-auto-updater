@@ -41,6 +41,7 @@ public static class DiagnosticsReport
 
         sb.AppendLine("Settings");
         Line("  Auto-update", OnOff(s.AutoUpdate));
+        Line("  Paused until", s.IsAutoUpdatePaused() ? s.AutoUpdatePausedUntil?.ToString("yyyy-MM-dd HH:mm") : null);
         Line("  Open VLC after", OnOff(s.LaunchAfterUpdate));
         Line("  Wait for VLC", OnOff(s.WaitForVlc));
         Line("  Self-update", OnOff(s.AutoUpdateSelf));

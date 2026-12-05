@@ -46,6 +46,12 @@ public sealed class AppState
     /// <summary>true = show the full "What's new" dialog before updating this updater, and once after it was updated.</summary>
     public bool ShowWhatsNew { get; set; } = true;
 
+    /// <summary>"Pause automatic updates": automatic installs wait until this time. "Update now" still installs. Null = not paused.</summary>
+    public DateTime? AutoUpdatePausedUntil { get; set; }
+
+    /// <summary>true while the automatic-install pause is running.</summary>
+    public bool IsAutoUpdatePaused() => AutoUpdatePausedUntil is { } until && DateTime.Now < until;
+
     // ---- history & skipping ----
     /// <summary>A nightly the user chose to skip. Treated as "not newer" until a newer nightly shows up.</summary>
     public string? SkippedBuild { get; set; }

@@ -36,6 +36,17 @@
                 </StackPanel>
             </Border>
 
+            <!-- Checks, installs and problems, newest first (kept after the window closes). Filled by SetActivity. -->
+            <Border Style="{StaticResource VnuCard}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Recent activity" Style="{StaticResource VnuLabel}" />
+                    <TextBlock x:Name="ActivityText" Style="{StaticResource VnuMono}" FontSize="12"
+                               TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <HyperlinkButton x:Name="ClearActivityLink" Content="Clear activity" IsEnabled="False"
+                                     Click="ClearActivityLink_Click" HorizontalAlignment="Left" Padding="0,2" />
+                </StackPanel>
+            </Border>
+
             <!-- A skipped build is hidden from updates; this is the way to bring it back without installing something else. -->
             <Border Style="{StaticResource VnuCard}">
                 <Grid ColumnSpacing="8">

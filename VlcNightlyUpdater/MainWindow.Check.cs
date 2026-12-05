@@ -14,8 +14,18 @@ public sealed partial class MainWindow
         return (inst, target);
     }
 
+    /// <summary>A pause that ran out while the window was open: forget it, so the Settings picker says "Not paused" again.</summary>
+    private void ClearExpiredPause()
+    {
+        if (_state.AutoUpdatePausedUntil is null || _state.IsAutoUpdatePaused()) return;
+        _state.AutoUpdatePausedUntil = null;
+        StateStore.Save(_state);
+        Settings.RefreshPause();
+    }
+
     private async Task CheckFlowAsync()
     {
+        ClearExpiredPause();
         _pending = null;
         _pendingIsSwitch = false;
 
@@ -97,6 +107,14 @@ public sealed partial class MainWindow
         {
             _pending = latest;
             Status.Set(Strings.UpdateAvailable, Strings.UpdateDetail(_state.InstalledBuild, latest.Folder), Phase.Warn);
+            return;
+        }
+
+        // Paused: hold the install until "Update now" (or until the pause runs out), and say until when.
+        if (_state.AutoUpdatePausedUntil is { } until && _state.IsAutoUpdatePaused())
+        {
+            _pending = latest;
+            Status.Set(Strings.PausedTitle, Strings.PausedDetail(latest.Folder, until), Phase.Warn);
             return;
         }
 
