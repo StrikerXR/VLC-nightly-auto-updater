@@ -111,7 +111,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 
 **Depth (6.1):** the status card is a hero card (`VnuHero`, radius 16) with a soft diagonal wash in the phase color
 (built in `StatusCard.xaml.cs` from the phase brush, so it follows the accent) and the download percentage on the bar
-row. The updater banner (`Views/UpdateBanner.xaml`) is a card too, not an info bar; version chips use `VnuPill`, and the
+row. The updater banner (`Views/UpdateBanner.xaml`) is a card too, not an info bar, and the
 accent picker is a row of swatches. Tiles and settings rows carry a small tinted icon chip (`VnuIconChip`). Settings are
 grouped under `VnuSectionTitle` headings with `VnuDivider` between rows. Backdrop is Mica Alt on Windows 11.
 

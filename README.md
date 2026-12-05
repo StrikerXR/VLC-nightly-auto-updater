@@ -131,7 +131,7 @@ If GitHub's hourly rate limit is reached, the banner says when it will answer ag
 Updating from 1.x: 1.x can't self-update, so install a 2.0 setup once by hand. It upgrades the old install in place.
 
 ## Versioning (one version for everything)
-`VERSION` holds the full version (currently `6.1.0`) and that exact number is used for the app, the installers, the
+`VERSION` holds the full version (currently `6.1.1`) and that exact number is used for the app, the installers, the
 exe names (`VlcNightlyUpdater-Setup-6.1.0-x64.exe`), the git tag (`v6.1.0`) and the GitHub Release. An installed
 `6.0.x` sees `6.1.0` as newer and updates itself. To ship the next version, edit `VERSION` (e.g. `6.1.1`) and run
 the workflow. Re-running the workflow for the same version just replaces that release's files.

@@ -28,7 +28,6 @@
     <CornerRadius x:Key="VnuCardRadius">12</CornerRadius>
     <CornerRadius x:Key="VnuHeroRadius">16</CornerRadius>
     <CornerRadius x:Key="VnuChipRadius">6</CornerRadius>
-    <CornerRadius x:Key="VnuPillRadius">99</CornerRadius>
 
     <!-- Type emphasis (opacity) -->
     <x:Double x:Key="VnuMutedOpacity">0.7</x:Double>
