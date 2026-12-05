@@ -13,6 +13,9 @@ public sealed partial class StatusCard : UserControl
 
     public event EventHandler? CancelClicked;
 
+    /// <summary>A status line that is not progress (up to date, installed, a problem). The activity log listens to it.</summary>
+    public event EventHandler<StatusSettled>? Settled;
+
     public StatusCard() => InitializeComponent();
 
     /// <summary>Sets headline, detail line and the icon/color for the phase.</summary>
@@ -30,6 +33,7 @@ public sealed partial class StatusCard : UserControl
             _ => Icons.Bad
         };
         ApplyPhaseBrushes();
+        if (phase is not (Phase.Working or Phase.Download)) Settled?.Invoke(this, new StatusSettled(title, detail, phase));
     }
 
     public void RefreshTheme() => ApplyPhaseBrushes();
@@ -93,3 +97,6 @@ public sealed partial class StatusCard : UserControl
         CancelClicked?.Invoke(this, EventArgs.Empty);
     }
 }
+
+/// <summary>What <see cref="StatusCard.Settled"/> reports: the headline, the detail line and the phase it was set with.</summary>
+public sealed record StatusSettled(string Title, string? Detail, Phase Phase);

@@ -67,6 +67,7 @@ public sealed partial class SettingsPanel : UserControl
         BuildArchPicker();
         BuildAccentPicker();
         BuildCachePicker();
+        BuildPausePicker();
         _loading = false;
 
         ModeText.Text = Portable.IsPortable ? Strings.PortableNote : Strings.InstalledNote;
@@ -81,6 +82,7 @@ public sealed partial class SettingsPanel : UserControl
         ArchPicker.IsEnabled = !busy;
         AccentPicker.IsEnabled = !busy;
         CachePicker.IsEnabled = !busy;
+        PausePicker.IsEnabled = !busy;
         IntervalPicker.IsEnabled = !busy;
         ResetLink.IsEnabled = !busy;
     }
@@ -123,6 +125,42 @@ public sealed partial class SettingsPanel : UserControl
         if (_loading) return;
         change(_state);
         StateStore.Save(_state);
+    }
+
+    // ---------- pause automatic installs ----------
+
+    private static string PauseHint(AppState s) =>
+        s.IsAutoUpdatePaused() && s.AutoUpdatePausedUntil is { } until ? Strings.PausedUntil(until) : Strings.PauseOffHint;
+
+    private void BuildPausePicker()
+    {
+        PausePicker.Items.Clear();
+        PausePicker.Items.Add(new ComboBoxItem { Content = Strings.PauseOff, Tag = 0 });
+        foreach (var d in AppConfig.PauseChoiceDays)
+            PausePicker.Items.Add(new ComboBoxItem { Content = Strings.PauseChoice(d), Tag = d });
+
+        // Still paused: select the shortest choice that covers the time left (rounded up).
+        var items = PausePicker.Items.OfType<ComboBoxItem>().ToList();
+        var daysLeft = _state.IsAutoUpdatePaused() && _state.AutoUpdatePausedUntil is { } until
+            ? (int)Math.Ceiling((until - DateTime.Now).TotalDays)
+            : 0;
+        PausePicker.SelectedItem = daysLeft <= 0 ? items[0] : items.FirstOrDefault(i => (int)i.Tag >= daysLeft) ?? items[^1];
+        PauseHintText.Text = PauseHint(_state);
+    }
+
+    private void PausePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || PausePicker.SelectedItem is not ComboBoxItem { Tag: int days }) return;
+        Save(s => s.AutoUpdatePausedUntil = days > 0 ? DateTime.Now.AddDays(days) : null);
+        PauseHintText.Text = PauseHint(_state);
+    }
+
+    /// <summary>Called when a pause ran out while the window was open, so the picker goes back to "Not paused".</summary>
+    public void RefreshPause()
+    {
+        _loading = true;
+        BuildPausePicker();
+        _loading = false;
     }
 
     // ---------- accent color ----------

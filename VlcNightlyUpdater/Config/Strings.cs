@@ -183,6 +183,19 @@ public static class Strings
     public const string SkipCleared = "Skip cleared";
     public static string SkipClearedDetail(string folder) => $"{folder} can be offered again.";
 
+    // ---- activity log / pause ----
+    public const string ActivityNone = "Nothing yet. Checks, installs and problems are listed here.";
+    public static string ActivityLine(ActivityEntry e) => Format.Join($"{e.When:MMM d, HH:mm}", e.Title, e.Detail);
+    public const string PausedTitle = "Updates paused";
+    public static string PausedDetail(string folder, DateTime until) =>
+        $"{folder} is ready. Automatic installs are paused until {until:MMM d, HH:mm}. Press Update now to install it.";
+    public static string PausedUntil(DateTime until) => $"Paused until {until:MMM d, HH:mm}. Update now still installs.";
+    public const string PauseOff = "Not paused";
+    public static string PauseChoice(int days) => days == 1 ? "1 day" : $"{days} days";
+    public const string PauseOffHint = "Holds automatic installs for the time you pick. Update now still installs.";
+    public const string CheckAgain = "Check again";
+    public const string CopyBuildName = "Copy build name";
+
     // ---- installed vs portable ----
     public const string PortableNote = "Portable copy: settings and cached installers live in the Data folder next to the app. It never installs itself over anything.";
     public const string InstalledNote = "Installed copy.";

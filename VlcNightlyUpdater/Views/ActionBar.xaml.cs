@@ -29,7 +29,7 @@ public sealed partial class ActionBar : UserControl
     public void SetPrimary(bool updateWaiting, bool canSkip = false)
     {
         SkipButton.Visibility = canSkip ? Visibility.Visible : Visibility.Collapsed;
-        PrimaryText.Text = updateWaiting ? "Update now" : "Check again";
+        PrimaryText.Text = updateWaiting ? Strings.UpdateNow : Strings.CheckAgain;
         PrimaryIcon.Glyph = updateWaiting ? Icons.Download : Icons.Refresh;
     }
 

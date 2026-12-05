@@ -48,6 +48,7 @@ public sealed partial class MainWindow
         _state.ArchOverride = d.ArchOverride;
         _state.AccentColor = d.AccentColor;
         _state.ShowWhatsNew = d.ShowWhatsNew;
+        _state.AutoUpdatePausedUntil = d.AutoUpdatePausedUntil;
         StateStore.Save(_state);
 
         Settings.Load(_state);

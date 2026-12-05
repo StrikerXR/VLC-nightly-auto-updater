@@ -57,6 +57,11 @@ public static class AppConfig
     public static readonly int[] AutoCheckChoices = [1, 2, 4, 8, 24]; // hours, choices in Settings
     public static TimeSpan AutoCheckInterval => TimeSpan.FromHours(AutoCheckHours);
     public static readonly TimeSpan NetworkRetryDelay = TimeSpan.FromSeconds(15);
+    public static readonly int[] PauseChoiceDays = [1, 7, 30];       // "Pause automatic installs" choices in Settings, in days
+
+    // ---- activity log (Builds tab) ----
+    public const int ActivityKeep = 100;  // lines kept in activity.json
+    public const int ActivityShown = 15;  // newest lines the Builds tab shows
 
     // ---- optional background check. KEEP IN SYNC with installer.iss [Code] (it removes the same names) ----
     public const string TaskName = "VlcNightlyUpdater Background Check";
