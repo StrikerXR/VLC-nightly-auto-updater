@@ -41,7 +41,9 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change window look, size, icon choice         | `MainWindow.Chrome.cs`                      |
 | Change VLC channel discovery / download       | `Services/UpdateService.cs`, `Downloader.cs`|
 | Change updater self-update (incl. pre-releases) | `Services/SelfUpdater.cs`                 |
-| Change the background notification            | `Services/BackgroundCheck.cs`               |
+| Change the "updater is ready" banner          | `Views/UpdateBanner.xaml(.cs)`, `MainWindow.SelfUpdate.cs` |
+| Change the background notification            | `Services/BackgroundRun.cs` (what it says), `Services/Toast.cs` (toast XML) |
+| Change the background schedule / task         | `Services/ScheduledTask.cs`, `AppConfig.Background*` |
 | Redraw the app icon                           | `tools/make_icons.py`, then run it          |
 | Reword the release notes / what's new dialog  | `CHANGELOG.md` (text), `Views/WhatsNewDialog.xaml(.cs)`, `Views/ChangelogRenderer.cs` (Markdown subset) |
 | Change when the what's new dialogs appear     | `MainWindow.WhatsNew.cs`, `MainWindow.SelfUpdate.cs` |
@@ -51,16 +53,19 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change "wait for VLC to close" / the VLC-running dialog | `MainWindow.Vlc.cs`; poll/grace times in `Config/AppConfig.cs` |
 | Change the first-run "Is this the latest?" question | `MainWindow.FirstRun.cs`, `MainWindow.Check.cs` |
 | Change "Copy diagnostics"                     | `Services/DiagnosticsReport.cs` (text), `MainWindow.Diagnostics.cs` (clipboard), `Views/SettingsPanel.xaml(.cs)` |
-| Change notification buttons / launch links    | `Services/BackgroundCheck.cs` (toast), `Services/LaunchIntent.cs` (links), `App.xaml.cs`, `MainWindow.xaml.cs` |
+| Change notification buttons / launch links    | `Services/BackgroundRun.cs` (buttons), `Services/LaunchIntent.cs` (links), `App.xaml.cs`, `MainWindow.xaml.cs` |
 | Change the Changes filter                     | `Services/CommitFilter.cs` (rules), `Views/ChangesPanel.xaml(.cs)` |
 | Change the activity log (Builds tab list)     | `Services/ActivityLog.cs` (file + list), `MainWindow.Activity.cs` (what gets logged), `Views/StatusCard.xaml.cs` (`Settled` event), `Views/BuildsPanel.xaml(.cs)` |
 | Change "Pause automatic installs"             | `Services/AppState.cs` (`AutoUpdatePausedUntil`), `MainWindow.Check.cs`, `Views/SettingsPanel.xaml(.cs)`, `MainWindow.Comfort.cs` (reset); choices in `AppConfig.PauseChoiceDays` |
+| Change the background check's etiquette (quiet hours, snooze, one toast) | `Services/BackgroundCheck.cs` (quiet/snooze), `Services/BackgroundRun.cs` (`Announce`), `AppConfig.Background*` |
 | Change keyboard shortcuts                     | `MainWindow.Shortcuts.cs`                   |
 | Change keep-on-top, check interval, reset settings, stop skipping | `MainWindow.Comfort.cs`, `Views/SettingsPanel.xaml(.cs)`, `Views/BuildsPanel.xaml(.cs)` |
 | Change how many installers are cached         | `AppConfig.CacheKeepChoices`, `Views/SettingsPanel.xaml(.cs)`, `MainWindow.Install.cs` (`PruneCache`) |
 
 ## 3. Structure rules (keep it cheap for the next agent)
-* **Small files.** Aim for under ~150 lines, hard cap ~250. (`Services/BackgroundCheck.cs` is already over: move the toast code to its own file before adding more.) One topic per file. If a file grows, split it (partial class for `MainWindow`, new `UserControl` for UI).
+* **Small files.** Aim for under ~150 lines, hard cap ~250. (6.1.0 split `BackgroundCheck.cs` into the switch
+  (`BackgroundCheck`), the run (`BackgroundRun`) and the notification (`Toast`) — keep it that way.) One topic per file.
+  If a file grows, split it (partial class for `MainWindow`, new `UserControl` for UI).
 * **Views are dumb.** A view exposes a few public methods/events (`Set…`, `Show…`, `…Clicked`). It never reaches into another view's controls. `MainWindow` is the only place that connects views.
 * **No logic in XAML code-behind beyond wiring.** Network, files, registry, processes live in `Services/`.
 * **No magic values inline.** URLs and numbers → `AppConfig`. Runtime messages → `Strings`. Colors → `Tokens.xaml`. Static labels (button text, tab names, setting titles) stay in the `.xaml` next to the control.
@@ -104,7 +109,11 @@ This file is deliberately short. Open only the file you need (see the map); neve
 
 **Motion:** built-in control transitions plus one staggered entrance on the main blocks when the window opens. Nothing loops or bounces. Progress is a bar plus a text line (`12 MB of 40 MB · 6 MB/s · 8s left`).
 
-**Depth (5.0):** the status card has a soft diagonal wash in the phase color (built in `StatusCard.xaml.cs` from the phase brush, so it follows the accent). Tiles and settings rows carry a small tinted icon chip (`VnuIconChip`). Settings are grouped under `VnuSectionTitle` headings. Backdrop is Mica Alt on Windows 11.
+**Depth (6.1):** the status card is a hero card (`VnuHero`, radius 16) with a soft diagonal wash in the phase color
+(built in `StatusCard.xaml.cs` from the phase brush, so it follows the accent) and the download percentage on the bar
+row. The updater banner (`Views/UpdateBanner.xaml`) is a card too, not an info bar; version chips use `VnuPill`, and the
+accent picker is a row of swatches. Tiles and settings rows carry a small tinted icon chip (`VnuIconChip`). Settings are
+grouped under `VnuSectionTitle` headings with `VnuDivider` between rows. Backdrop is Mica Alt on Windows 11.
 
 **Icons:** Segoe Fluent Icons glyphs only (`FontIcon`), 14px in buttons, 24px in the status badge. The app icon is generated by `tools/make_icons.py`: a flat Fluent-style orange squircle (soft gradient, no glossy rim, very light shadow), white rounded arrow into a tray, small crescent moon ("nightly") at ≥64px; December swaps in a Santa-hat variant. The script also writes `Assets/app-logo.png` (title bar and dialogs). Keep file names `app.ico` / `app-christmas.ico` / `app-logo.png` (CI, installer and the app reference them).
 

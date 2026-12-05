@@ -12,7 +12,8 @@ namespace VlcNightlyUpdater;
 ///   MainWindow.Chrome.cs      title bar, backdrop, icon, size
 ///   MainWindow.Check.cs       "check for updates" flow
 ///   MainWindow.Install.cs     download + install flow, progress
-///   MainWindow.SelfUpdate.cs  updating this updater
+///   MainWindow.SelfUpdate.cs  updating this updater (banner, notes, install)
+///   MainWindow.Background.cs  the optional background check (task sync, "run a check now")
 ///   MainWindow.Vlc.cs         closing/reopening VLC, dialogs
 ///   MainWindow.Changes.cs     the "commits since" tab and behind-count tile
 ///   MainWindow.Undo.cs        "Undo last update"
@@ -67,6 +68,9 @@ public sealed partial class MainWindow : Window
         // wiring: views raise events, this file decides what they mean
         Status.CancelClicked += (_, _) => _opCts?.Cancel();
         Status.Settled += OnStatusSettled;
+        Banner.UpdateRequested += async (_, _) => await StartSelfUpdateAsync();
+        Banner.NotesRequested += async (_, _) => await ShowSelfUpdateNotesAsync();
+        Banner.LaterRequested += (_, _) => DismissSelfUpdate();
         Actions.PrimaryClicked += async (_, _) =>
         {
             _retryTimer?.Stop();
@@ -81,6 +85,12 @@ public sealed partial class MainWindow : Window
         Settings.AccentChanged += (_, _) => ApplyAccent();
         Settings.WhatsNewRequested += async (_, _) => await ShowCurrentNotesAsync();
         Settings.DiagnosticsRequested += (_, _) => CopyDiagnostics();
+        Settings.BackgroundChanged += async (_, on) => await ApplyBackgroundSwitchAsync(on);
+        Settings.BackgroundIntervalChanged += async (_, _) => await ResyncBackgroundTaskAsync();
+        Settings.BackgroundCheckNowRequested += async (_, _) =>
+        {
+            if (_state.BackgroundCheck) await RunGuardedAsync(RunBackgroundCheckNowAsync);
+        };
         Settings.CacheKeepChanged += (_, _) =>
         {
             foreach (var arch in ArchInfo.Supported) PruneCache(arch);
@@ -120,6 +130,9 @@ public sealed partial class MainWindow : Window
                 await RunGuardedAsync(CheckFlowAsync);
         };
         _autoCheckTimer.Start();
+
+        // The optional background check: re-create the task when the switch, the interval or this build changed.
+        _ = SyncBackgroundOnStartAsync();
 
         Closed += (_, _) =>
         {
@@ -185,7 +198,7 @@ public sealed partial class MainWindow : Window
         Actions.SetBusy(busy);
         Builds.SetBusy(busy);
         Settings.SetBusy(busy);
-        SelfUpdateButton.IsEnabled = !busy;
+        Banner.SetBusy(busy);
     }
 
     private void ScheduleRetry()

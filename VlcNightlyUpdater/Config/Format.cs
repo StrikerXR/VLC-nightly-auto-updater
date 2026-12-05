@@ -14,6 +14,22 @@ public static class Format
             ? d.ToString("MMM d, yyyy \u00B7 HH:mm", CultureInfo.InvariantCulture)
             : "";
 
+    /// <summary>"Today 14:02", "Yesterday 09:10", or "Nov 28, 14:02" for anything older.</summary>
+    public static string When(DateTime t)
+    {
+        var days = (DateTime.Today - t.Date).Days;
+        return days switch
+        {
+            0 => $"Today {t:HH:mm}",
+            1 => $"Yesterday {t:HH:mm}",
+            < 7 => $"{t:dddd} {t:HH:mm}",
+            _ => t.ToString("MMM d, HH:mm", CultureInfo.InvariantCulture)
+        };
+    }
+
+    /// <summary>"Nov 30, 2026" for a release date.</summary>
+    public static string Day(DateTimeOffset t) => t.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
+
     public static string Bytes(double b) =>
         b >= 1024 * 1024 * 1024 ? $"{b / 1024 / 1024 / 1024:0.0} GB"
         : b >= 1024 * 1024 ? $"{b / 1024 / 1024:0.0} MB"

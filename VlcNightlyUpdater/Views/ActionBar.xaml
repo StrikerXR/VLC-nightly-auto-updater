@@ -3,14 +3,19 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Bottom bar: last-checked text on the left; folder / Launch VLC / main action on the right. -->
+    <!-- Bottom bar: when we last looked on the left; config / undo / skip / launch / main action on the right. -->
     <Grid ColumnSpacing="8">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <TextBlock x:Name="LastCheckedText" VerticalAlignment="Center" Style="{StaticResource VnuLabel}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border Style="{StaticResource VnuIconChip}" Width="26" Height="26">
+                <FontIcon Glyph="&#xE916;" FontSize="12" Foreground="{StaticResource VnuBrandBrush}" />
+            </Border>
+            <TextBlock x:Name="LastCheckedText" VerticalAlignment="Center" Style="{StaticResource VnuLabel}" />
+        </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
             <Button Click="ConfigButton_Click" ToolTipService.ToolTip="Open VLC settings folder">
@@ -33,7 +38,7 @@
                     <TextBlock Text="Launch VLC" />
                 </StackPanel>
             </Button>
-            <Button x:Name="PrimaryButton" Click="PrimaryButton_Click" IsEnabled="False"
+            <Button x:Name="PrimaryButton" Click="PrimaryButton_Click" IsEnabled="False" MinWidth="148"
                     Style="{StaticResource AccentButtonStyle}"
                     ToolTipService.ToolTip="Check again (F5 or Ctrl+R)">
                 <StackPanel Orientation="Horizontal" Spacing="8">

@@ -45,12 +45,16 @@ public sealed partial class StatusCard : UserControl
 
     private void ApplyPhaseBrushes()
     {
-        StatusIcon.Foreground = (Brush)Application.Current.Resources[$"VnuPhase{_phase}Brush"];
-        IconBadge.Background = (Brush)Application.Current.Resources[$"VnuPhase{_phase}TintBrush"];
+        var phaseBrush = (Brush)Application.Current.Resources[$"VnuPhase{_phase}Brush"];
+        var tintBrush = (Brush)Application.Current.Resources[$"VnuPhase{_phase}TintBrush"];
+
+        StatusIcon.Foreground = phaseBrush;
+        IconBadge.Background = tintBrush;
+        IconBadge.BorderBrush = tintBrush;
         Bar.Foreground = (Brush)Application.Current.Resources["VnuBrandBrush"];
 
         // Soft diagonal wash in the phase color: strongest top-left, gone by three quarters of the way across.
-        if (Application.Current.Resources[$"VnuPhase{_phase}Brush"] is SolidColorBrush phase)
+        if (phaseBrush is SolidColorBrush phase)
         {
             var c = phase.Color;
             Wash.Background = new LinearGradientBrush
@@ -60,7 +64,7 @@ public sealed partial class StatusCard : UserControl
                 GradientStops =
                 {
                     new GradientStop { Color = Color.FromArgb(0x3C, c.R, c.G, c.B), Offset = 0 },
-                    new GradientStop { Color = Color.FromArgb(0x00, c.R, c.G, c.B), Offset = 0.75 }
+                    new GradientStop { Color = Color.FromArgb(0x00, c.R, c.G, c.B), Offset = 0.78 }
                 }
             };
         }
@@ -80,10 +84,23 @@ public sealed partial class StatusCard : UserControl
         Bar.IsIndeterminate = active && indeterminate;
         if (!active) Bar.Value = 0;
         Bar.Opacity = active ? 1 : 0;
+        if (!active || indeterminate) PercentText.Visibility = Visibility.Collapsed;
     }
 
-    public void SetPercent(double percent) { Bar.IsIndeterminate = false; Bar.Value = percent; }
-    public void SetIndeterminate() => Bar.IsIndeterminate = true;
+    /// <summary>How far the download is, shown on the right of the bar ("42%").</summary>
+    public void SetPercent(double percent)
+    {
+        Bar.IsIndeterminate = false;
+        Bar.Value = percent;
+        PercentText.Text = $"{percent:0}%";
+        PercentText.Visibility = Visibility.Visible;
+    }
+
+    public void SetIndeterminate()
+    {
+        Bar.IsIndeterminate = true;
+        PercentText.Visibility = Visibility.Collapsed;
+    }
 
     public void SetCancel(bool visible, bool enabled = true)
     {

@@ -4,14 +4,15 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-      The big "what is happening" card: icon, headline, detail line, progress bar, Cancel.
+      The big "what is happening" card: icon, headline, detail line, progress bar + percent, Cancel.
       Three layers: the card surface, a soft diagonal wash in the phase color (set in code), then the content.
+      MainWindow only calls the methods in StatusCard.xaml.cs; it never touches these controls.
     -->
     <Grid>
-        <Border Style="{StaticResource VnuCard}" />
-        <Border x:Name="Wash" CornerRadius="{StaticResource VnuCardRadius}" IsHitTestVisible="False" />
+        <Border Style="{StaticResource VnuHero}" />
+        <Border x:Name="Wash" CornerRadius="{StaticResource VnuHeroRadius}" IsHitTestVisible="False" />
 
-        <Grid Padding="22" ColumnSpacing="18" RowSpacing="18">
+        <Grid Padding="22,20" ColumnSpacing="18" RowSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -21,15 +22,15 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border x:Name="IconBadge" Width="56" Height="56" CornerRadius="28" VerticalAlignment="Top"
-                    Background="{StaticResource VnuPhaseWorkingTintBrush}">
-                <FontIcon x:Name="StatusIcon" Glyph="&#xE895;" FontSize="26"
+            <Border x:Name="IconBadge" Width="52" Height="52" CornerRadius="26" VerticalAlignment="Top"
+                    BorderThickness="1" Background="{StaticResource VnuPhaseWorkingTintBrush}"
+                    BorderBrush="{StaticResource VnuPhaseWorkingTintBrush}">
+                <FontIcon x:Name="StatusIcon" Glyph="&#xE895;" FontSize="24"
                           Foreground="{StaticResource VnuPhaseWorkingBrush}" />
             </Border>
 
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                <TextBlock x:Name="TitleText" Style="{StaticResource SubtitleTextBlockStyle}"
-                           TextWrapping="Wrap" Text="Starting…" />
+                <TextBlock x:Name="TitleText" Style="{StaticResource VnuHeadline}" Text="Starting…" />
                 <TextBlock x:Name="DetailText" TextWrapping="Wrap" Visibility="Collapsed"
                            Opacity="{StaticResource VnuMutedOpacity}" />
             </StackPanel>
@@ -38,10 +39,13 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ProgressBar x:Name="Bar" VerticalAlignment="Center" Minimum="0" Maximum="100" CornerRadius="3"
-                             Foreground="{StaticResource VnuBrandBrush}" IsIndeterminate="True" />
-                <Button x:Name="CancelButton" Grid.Column="1" Content="Cancel" Visibility="Collapsed"
+                <ProgressBar x:Name="Bar" VerticalAlignment="Center" Minimum="0" Maximum="100" Height="4"
+                             CornerRadius="2" Foreground="{StaticResource VnuBrandBrush}" IsIndeterminate="True" />
+                <TextBlock x:Name="PercentText" Grid.Column="1" VerticalAlignment="Center" MinWidth="36"
+                           TextAlignment="Right" Style="{StaticResource VnuLabel}" Visibility="Collapsed" />
+                <Button x:Name="CancelButton" Grid.Column="2" Content="Cancel" Visibility="Collapsed"
                         Click="CancelButton_Click" />
             </Grid>
         </Grid>

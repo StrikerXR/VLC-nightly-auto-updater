@@ -12,6 +12,7 @@ public sealed partial class BuildsPanel : UserControl
     private IReadOnlyList<string> _folders = [];
     private VlcArch _target = ArchInfo.Native;
     private bool _busy;
+    private bool _hasActivity;
 
     /// <summary>The user picked a build folder (e.g. 20261021-0426) and pressed Install.</summary>
     public event EventHandler<string>? InstallRequested;
@@ -40,18 +41,23 @@ public sealed partial class BuildsPanel : UserControl
     public void SetHistory(IEnumerable<HistoryEntry> entries)
     {
         var lines = entries.Select(Strings.HistoryLine).ToList();
-        HistoryText.Text = lines.Count == 0 ? Strings.HistoryNone : string.Join("\n", lines);
+        HistoryList.ItemsSource = lines;
+        HistoryNoneText.Text = Strings.HistoryNone;
+        HistoryNoneText.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Fills the "Recent activity" card (newest first). The log itself is kept by Services/ActivityLog.cs.</summary>
     public void SetActivity(IEnumerable<ActivityEntry> entries)
     {
         var lines = entries.Take(AppConfig.ActivityShown).Select(Strings.ActivityLine).ToList();
-        ActivityText.Text = lines.Count == 0 ? Strings.ActivityNone : string.Join("\n", lines);
-        ClearActivityLink.IsEnabled = lines.Count > 0;
+        ActivityList.ItemsSource = lines;
+        ActivityNoneText.Text = Strings.ActivityNone;
+        ActivityNoneText.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        _hasActivity = lines.Count > 0;
+        ClearActivityButton.IsEnabled = _hasActivity && !_busy;
     }
 
-    private void ClearActivityLink_Click(object sender, RoutedEventArgs e) => ActivityClearRequested?.Invoke(this, EventArgs.Empty);
+    private void ClearActivityButton_Click(object sender, RoutedEventArgs e) => ActivityClearRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Shows which build is skipped (null = none) and the button to undo that.</summary>
     public void SetSkipped(string? folder)
@@ -67,6 +73,7 @@ public sealed partial class BuildsPanel : UserControl
         UnskipButton.IsEnabled = !busy;
         BuildPicker.IsEnabled = !busy;
         InstallButton.IsEnabled = !busy && BuildPicker.SelectedItem is not null;
+        ClearActivityButton.IsEnabled = !busy && _hasActivity;
         RefreshCacheText();
     }
 

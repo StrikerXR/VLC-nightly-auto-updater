@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace VlcNightlyUpdater.Views;
@@ -21,6 +22,14 @@ public sealed partial class Tile : UserControl
     public string Glyph { get => GlyphIcon.Glyph; set => GlyphIcon.Glyph = value; }
     public string Value { get => ValueText.Text; set => ValueText.Text = value; }
     public string Sub { get => SubText.Text; set => SubText.Text = value; }
+
+    // Hover: the card stroke picks up the accent, so a tile reads as something you can press. Clearing the local
+    // value puts the style's own card stroke back, which follows light/dark on its own.
+    private void Surface_PointerEntered(object sender, PointerRoutedEventArgs e) =>
+        Surface.BorderBrush = (Brush)Application.Current.Resources["VnuBrandBrush"];
+
+    private void Surface_PointerExited(object sender, PointerRoutedEventArgs e) =>
+        Surface.ClearValue(Border.BorderBrushProperty);
 
     private async void Tile_Tapped(object sender, TappedRoutedEventArgs e)
     {

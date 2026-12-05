@@ -67,7 +67,14 @@ public static class AppConfig
     public const string TaskName = "VlcNightlyUpdater Background Check";
     public const string Aumid = "StrikerXR.VlcNightlyUpdater";
     public const string Protocol = "vlcnightlyupdater";
-    public const int BackgroundEveryHours = 6;
+    public const int BackgroundEveryHours = 6;                            // default; the user picks in Settings
+    public static readonly int[] BackgroundIntervalChoices = [1, 3, 6, 12, 24];
+    public const int BackgroundMaxMinutes = 3;                            // a headless run gives up after this
+    public const int BackgroundTaskMinutes = 5;                           // Windows kills the task after this
+    public const int BackgroundQuietFrom = 23;                            // no notifications 23:00-07:00
+    public const int BackgroundQuietTo = 7;
+    public static readonly TimeSpan BackgroundSnooze = TimeSpan.FromHours(24); // "Remind me later"
+    public const int BackgroundJitterMinutes = 15;                        // spread runs out so we don't hit the server in lockstep
 
     // ---- must equal AppId in installer.iss (Inno Setup appends "_is1") ----
     public const string UninstallKey =
