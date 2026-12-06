@@ -19,7 +19,7 @@
         <Grid x:Name="TitleBarArea" Padding="16,0,0,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Image x:Name="LogoImage" Width="20" Height="20" VerticalAlignment="Center" />
-                <TextBlock Text="VLC Nightly Updater" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="VLC Updater" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
 

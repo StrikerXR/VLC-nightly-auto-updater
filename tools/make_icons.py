@@ -115,14 +115,14 @@ def master(size_px, christmas=False):
     tile = paint(body, BG_TOP, BG_BOTTOM, N)
     ys, xs = np.mgrid[0:N, 0:N].astype(float)
     # soft light from the top-left
-    glow = np.clip(1 - np.hypot((xs - N * .32) / (N * .75), (ys - N * .05) / (N * .55)), 0, 1) ** 1.6 * 0.10
+    glow = np.clip(1 - np.hypot((xs - N * .32) / (N * .75), (ys - N * .05) / (N * .55)), 0, 1) ** 1.6 * 0.06
     arr = np.array(tile).astype(float)
     arr[..., :3] = arr[..., :3] * (1 - glow[..., None]) + 255 * glow[..., None]
     tile = Image.fromarray(arr.astype(np.uint8), "RGBA")
     # rim: bright on top, dark on bottom, hugging the edge
     inner = body.filter(ImageFilter.MinFilter(int(N * 0.006) * 2 + 1))
     rim = ImageChops.subtract(body, inner)
-    top_fade = (np.clip(1 - ys / (N * .6), 0, 1) * 55).astype(np.uint8)
+    top_fade = (np.clip(1 - ys / (N * .6), 0, 1) * 22).astype(np.uint8)
     bot_fade = (np.clip((ys / N - .55) / .45, 0, 1) * 0).astype(np.uint8)
     for fade, col in ((top_fade, (255, 255, 255)), (bot_fade, (120, 40, 0))):
         a = ImageChops.multiply(rim, Image.fromarray(fade, "L"))
@@ -137,7 +137,7 @@ def master(size_px, christmas=False):
         g = g.resize((int(N * k), int(N * k)), Image.LANCZOS)
         pad = Image.new("L", (N, N), 0); o = (N - g.width) // 2; pad.paste(g, (o, o)); g = pad
     shadow = Image.new("RGBA", (N, N), SHADOW + (0,))
-    shadow.putalpha(ImageChops.offset(g, 0, int(N * .016)).filter(ImageFilter.GaussianBlur(N * .012)).point(lambda p: int(p * .20)))
+    shadow.putalpha(ImageChops.offset(g, 0, int(N * .016)).filter(ImageFilter.GaussianBlur(N * .012)).point(lambda p: int(p * .12)))
     canvas.alpha_composite(shadow)
     canvas.alpha_composite(paint(g, GLYPH_TOP, GLYPH_BOTTOM, N))
 

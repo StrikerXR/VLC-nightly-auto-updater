@@ -277,7 +277,7 @@ public sealed partial class SettingsPanel : UserControl
     {
         ArchCard.Visibility = ArchInfo.Supported.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         ArchPicker.Items.Clear();
-        ArchPicker.Items.Add(new ComboBoxItem { Content = "Auto (match the installed VLC)", Tag = "auto" });
+        ArchPicker.Items.Add(new ComboBoxItem { Content = Strings.ArchAuto, Tag = "auto" });
         foreach (var a in ArchInfo.Supported)
             ArchPicker.Items.Add(new ComboBoxItem { Content = a.Label(), Tag = a.Key() });
 

@@ -23,7 +23,7 @@ public static class DiagnosticsReport
 
         var mode = Portable.IsPortable ? "portable" : SelfUpdater.IsInstalledCopy() ? "installed" : "run from a build folder";
         Line("Updater", $"{Net.CurrentVersion} · {mode} · {ArchInfo.ProcessArch.Label()} app");
-        Line("Windows", $"{Environment.OSVersion.Version} · {RuntimeInformation.OSArchitecture}");
+        Line("Windows", $"{WindowsInfo.Describe()} · {RuntimeInformation.OSArchitecture}");
 
         var vlc = VlcLocator.Find();
         Line("VLC", vlc is null ? "not found" : Format.Join(vlc.Arch?.Label() ?? "unknown CPU type", VlcVersion(vlc.Exe)).Replace("  ·  ", " · "));

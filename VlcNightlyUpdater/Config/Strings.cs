@@ -124,7 +124,7 @@ public static class Strings
         $"GitHub's rate limit is reached. Try again after {resetAt.ToLocalTime():t}.";
 
     // ---- "What's new" dialogs ----
-    public static string UpdateDialogTitle(Version v) => $"VLC Nightly Updater {v} is out";
+    public static string UpdateDialogTitle(Version v) => $"VLC Updater {v} is out";
     public const string UpdateAndRestart = "Update and restart";
     public const string OpenDownloadPage = "Open download page";
     public const string Later = "Later";
@@ -150,15 +150,19 @@ public static class Strings
     public const string LastUpdate = "What changed in your last update";
     public const string BehindCaption = "commits behind";
     public const string BehindNone = "you're current";
+    public const string OtherArea = "Other";
+    /// <summary>Heading of an area group on the Changes tab, e.g. "Qt · 12".</summary>
+    public static string AreaHeader(string area, int n) =>
+        (area.Length == 0 ? OtherArea : char.ToUpperInvariant(area[0]) + area[1..]) + Format.Dot + n;
 
     // ---- background & self-update notifications ----
-    public const string SelfUpdateNotificationTitle = "New VLC Nightly Updater available";
+    public const string SelfUpdateNotificationTitle = "New VLC Updater available";
     public static string SelfUpdateNotificationBody(Version v) =>
-        $"Version {v} is available. Open VLC Nightly Updater to install it.";
+        $"Version {v} is available. Open VLC Updater to install it.";
     public static string BackgroundDownloaded(string folder, VlcArch a) =>
         $"{folder} ({a.Label()}) is downloaded and ready. Open to install.";
     public static string NightlyBody(string folder, VlcArch a) =>
-        $"{folder} ({a.Label()}). Open VLC Nightly Updater to install it.";
+        $"{folder} ({a.Label()}). Open VLC Updater to install it.";
     public const string NightlyTitle = "New VLC nightly available";
     public const string ToastSkip = "Skip this build";
     public const string ToastRemind = "Remind me later";
@@ -233,6 +237,7 @@ public static class Strings
     public const string PauseOffHint = "Holds automatic installs for the time you pick. Update now still installs.";
     public const string CheckAgain = "Check again";
     public const string CopyBuildName = "Copy build name";
+    public const string ArchAuto = "Auto (match the installed VLC)";
 
     // ---- installed vs portable ----
     public const string PortableNote = "Portable copy: settings and cached installers live in the Data folder next to the app. It never installs itself over anything.";

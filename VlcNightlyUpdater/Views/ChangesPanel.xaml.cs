@@ -86,7 +86,11 @@ public sealed partial class ChangesPanel : UserControl
         if (log.Commits.Count == 0) AddNote(Strings.ChangesEmpty);
         else if (shown.Count == 0) AddNote(Strings.ChangesNoMatch);
 
-        foreach (var c in shown) CommitList.Children.Add(CommitRow(c));
+        foreach (var (area, commits) in CommitGroups.Group(shown))
+        {
+            CommitList.Children.Add(AreaHeader(area, commits.Count));
+            foreach (var c in commits) CommitList.Children.Add(CommitRow(c));
+        }
 
         if (log.Total > log.Commits.Count)
             AddNote(filtering ? Strings.ChangesFilterCapped(log.Commits.Count, log.Total) : Strings.ChangesCapped(log.Commits.Count, log.Total));
@@ -113,6 +117,12 @@ public sealed partial class ChangesPanel : UserControl
             TextWrapping = TextWrapping.Wrap,
             Style = (Style)Application.Current.Resources["VnuLabel"]
         });
+
+    private static UIElement AreaHeader(string area, int count) => new TextBlock
+    {
+        Text = Strings.AreaHeader(area, count),
+        Style = (Style)Application.Current.Resources["VnuSectionTitle"]
+    };
 
     private static UIElement CommitRow(CommitInfo c)
     {

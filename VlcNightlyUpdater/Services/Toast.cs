@@ -26,7 +26,7 @@ public static class Toast
     private static string ExePath => Environment.ProcessPath
         ?? throw new InvalidOperationException("Couldn't work out where this app is installed.");
 
-    /// <summary>Makes Windows show "VLC Nightly Updater" + our icon as the sender, and lets a click start the app.</summary>
+    /// <summary>Makes Windows show "VLC Updater" + our icon as the sender, and lets a click start the app.</summary>
     public static void Register()
     {
         var exe = ExePath;

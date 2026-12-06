@@ -1,4 +1,4 @@
-# VLC Nightly Updater
+# VLC Updater
 
 Small WinUI 3 app for **Windows 10 (1809 and newer) and Windows 11**, built for **64-bit and ARM64** only. Open it and it
 checks VideoLAN's nightly channel for your CPU type; if there's a newer build than the one it last recorded, it
@@ -39,7 +39,7 @@ each live in one file (`Config/`, `Theme/`). `python tools/make_icons.py` regene
 - **Skip this build**: don't install a broken nightly; the updater waits for the next one
 - **Recent installs**: the Builds tab lists your last installs with dates; **F5** checks again
 - **Commits since your build**: the Changes tab lists the VLC commits between your build and the latest, loads by itself, and a
-  *Behind* tile shows how many commits you're missing
+  *Behind* tile shows how many commits you're missing. The list is grouped by area (the part of each commit title before the colon)
 - **Pre-releases for the updater** (Settings > Include pre-releases): checks GitHub's release list and takes whichever updater
   version is newest, pre-release or not
 - **Simple settings**: update automatically, open VLC afterwards, wait for VLC instead of closing it, installers to keep, keep the updater current, include pre-releases, notifications, copy diagnostics.
@@ -47,7 +47,7 @@ each live in one file (`Config/`, `Theme/`). `python tools/make_icons.py` regene
 - **Auto-update on open** (or switch to a manual "Update now" button)
 - **Updates itself** from this repo's GitHub Releases (see below)
 - **Optional background update checks** (off by default): a notification when a new nightly is out
-- **Windows 10 and 11**: Mica on Windows 11, an acrylic/plain backdrop on Windows 10, same app everywhere
+- **Windows 10 and 11**: Mica on Windows 11, an acrylic/plain backdrop on Windows 10, same app everywhere. Copy diagnostics names your Windows version, such as Windows 11 26H2
 - **Santa hat in December**: the window/taskbar icon gets a Christmas version for the month of December
 - **64-bit and ARM64**: the updater is built for both, and it manages whichever VLC you have (32-bit VLC is not supported)
 - **Resilient downloads**: resumes after a dropped connection or a stall (HTTP Range), retries with backoff,
@@ -110,7 +110,7 @@ VLC publishes a separate nightly channel per CPU type, and the updater picks the
 
 "Auto" (the default) matches whatever VLC you already have, detected from `vlc.exe` itself. Otherwise it uses
 your Windows CPU type. On ARM64 PCs you can pick a different build in Settings; switching architecture always asks first, even
-with auto-update on. If VideoLAN renames a channel, edit `Channels` in `Config/AppConfig.cs`.
+with auto-update on. The 4.0 nightly folder comes first in `Channels` (`Config/AppConfig.cs`); later entries are fallbacks if VideoLAN renames it. Edit that list if channels change.
 
 The updater itself ships as two setups (`-x64`, `-arm64`). 64-bit is primary; the ARM64 build is best-effort, and
 if it fails in CI the release goes out with x64 only.
@@ -131,7 +131,7 @@ If GitHub's hourly rate limit is reached, the banner says when it will answer ag
 Updating from 1.x: 1.x can't self-update, so install a 2.0 setup once by hand. It upgrades the old install in place.
 
 ## Versioning (one version for everything)
-`VERSION` holds the full version (currently `6.1.1`) and that exact number is used for the app, the installers, the
+`VERSION` holds the full version (currently `7.0.0`) and that exact number is used for the app, the installers, the
 exe names (`VlcNightlyUpdater-Setup-6.1.0-x64.exe`), the git tag (`v6.1.0`) and the GitHub Release. An installed
 `6.0.x` sees `6.1.0` as newer and updates itself. To ship the next version, edit `VERSION` (e.g. `6.1.1`) and run
 the workflow. Re-running the workflow for the same version just replaces that release's files.
@@ -162,7 +162,7 @@ install says it's an **update** (`5.1.0 to 5.2.2`), replaces the program files c
 settings. **Uninstalling removes everything** and asks nothing: the program files, saved settings and cached
 installers (`%LOCALAPPDATA%\VlcNightlyUpdater`), self-update downloads in `%TEMP%`, the background-check task and
 registry keys, and the Start menu entry. Your VLC settings (`%APPDATA%\vlc`) and VLC itself are never touched.
-The installer writes no setup log, so it leaves no file in `%TEMP%` either.
+The installer writes no setup log, so it leaves no file in `%TEMP%` either. After an install it asks Windows to refresh its icon cache, so the new icon shows at once.
 Silent mode for scripts: `VlcNightlyUpdater-Setup-X.Y.Z-x64.exe /VERYSILENT` (add `/relaunch=1` to reopen the app
 afterwards, which is what self-update does).
 
