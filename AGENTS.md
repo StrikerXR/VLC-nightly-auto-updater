@@ -4,7 +4,7 @@ WinUI 3 app (.NET 11, Windows 10 1809+, x64 + ARM64) that keeps VLC's nightly bu
 This file is deliberately short. Open only the file you need (see the map); never read the whole repo.
 
 ## 1. Hard rules (never break)
-* **Workflows:** do not modify `.github/workflows/` unless explicitly told to. (5.0.0 was told to: portable zip + release notes. 5.1.0 and 5.2.1 did not touch them. 5.2.2 was told to: pin the .NET 11 SDK.)
+* **Workflows:** do not modify `.github/workflows/` unless explicitly told to. (5.0.0 was told to: portable zip + release notes. 5.1.0 and 5.2.1 did not touch them. 5.2.2 was told to: pin the .NET 11 SDK. 7.0.0 was told to: draw the icons in CI, take the release notes from CHANGELOG.md with the end marker, and check the changelog heading before releasing.)
 * **Dependencies:** do not upgrade, downgrade or re-pin existing packages unless told to.
 * **New packages:** look up the exact latest version first. Never guess a version string.
 * **Never touch** `%APPDATA%\vlc` (the user's VLC settings) from code.
@@ -33,7 +33,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Add or change a setting                       | `Services/AppState.cs` + `Views/SettingsPanel.xaml(.cs)` |
 | Change the status card                        | `Views/StatusCard.xaml(.cs)`                |
 | Change the 3 tiles                            | `Views/BuildTiles.xaml(.cs)`, `Views/Tile.xaml(.cs)` |
-| Change the commits list                       | `Views/ChangesPanel.xaml(.cs)` + `MainWindow.Changes.cs` |
+| Change the commits list                       | `Views/ChangesPanel.xaml(.cs)` + `MainWindow.Changes.cs`; area grouping in `Services/CommitGroups.cs` |
 | Change the Builds tab (rollback, cache)       | `Views/BuildsPanel.xaml(.cs)`               |
 | Change bottom buttons                         | `Views/ActionBar.xaml(.cs)`                 |
 | Add a tab                                     | `MainWindow.xaml` (SelectorBarItem + panel) + one line in `Tabs_SelectionChanged` |
@@ -111,7 +111,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 
 **Depth (6.1):** the status card is a hero card (`VnuHero`, radius 16) with a soft diagonal wash in the phase color
 (built in `StatusCard.xaml.cs` from the phase brush, so it follows the accent) and the download percentage on the bar
-row. The updater banner (`Views/UpdateBanner.xaml`) is a card too, not an info bar; version chips use `VnuPill`, and the
+row. The updater banner (`Views/UpdateBanner.xaml`) is a card too, not an info bar, and the
 accent picker is a row of swatches. Tiles and settings rows carry a small tinted icon chip (`VnuIconChip`). Settings are
 grouped under `VnuSectionTitle` headings with `VnuDivider` between rows. Backdrop is Mica Alt on Windows 11.
 

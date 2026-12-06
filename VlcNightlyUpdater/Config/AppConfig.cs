@@ -10,7 +10,7 @@ namespace VlcNightlyUpdater;
 public static class AppConfig
 {
     // ---- identity ----
-    public const string AppName = "VLC Nightly Updater";
+    public const string AppName = "VLC Updater";
     public const string Repo = "StrikerXR/VLC-nightly-auto-updater";
     public const string RepoUrl = "https://github.com/" + Repo;
 
@@ -20,10 +20,12 @@ public static class AppConfig
     public const int MinWindowsBuild = 17763; // Windows 10 1809
 
     // ---- VLC nightly channels (edit here if VideoLAN renames one) ----
+    // VLC 4.0 nightly builds, one folder per CPU type. The first folder that lists builds wins; later ones are
+    // fallbacks for when VideoLAN renames or removes the first.
     public const string NightlyRoot = "https://artifacts.videolan.org/vlc/";
     public static readonly IReadOnlyDictionary<VlcArch, string[]> Channels = new Dictionary<VlcArch, string[]>
     {
-        [VlcArch.X64] = ["nightly-win64"],
+        [VlcArch.X64] = ["nightly-win64", "nightly-win64-llvm"],
         [VlcArch.Arm64] = ["nightly-win64-arm-llvm"],
     };
     public const int BuildsListed = 15;  // how many recent builds the "Builds" tab offers

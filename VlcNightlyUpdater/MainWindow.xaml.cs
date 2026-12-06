@@ -49,8 +49,6 @@ public sealed partial class MainWindow : Window
         SetupWindow();
         ApplyAccent();
 
-        VersionText.Text = $"v{Net.CurrentVersion}" + (Portable.IsPortable ? Format.Dot + "portable" : "") + (IsDecember ? " \U0001F384" : "");
-
         _state.CacheKeep = Math.Clamp(_state.CacheKeep, AppConfig.CacheKeepChoices.Min(), AppConfig.CacheKeepChoices.Max());
         Settings.Load(_state);
         SelfUpdater.CleanupStale();

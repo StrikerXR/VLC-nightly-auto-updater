@@ -113,10 +113,11 @@
                     <HyperlinkButton x:Name="WhatsNewLink" Content="What's new in this version" Click="WhatsNewLink_Click" />
                     <HyperlinkButton x:Name="DiagnosticsLink" Content="Copy diagnostics" Click="DiagnosticsLink_Click"
                                      ToolTipService.ToolTip="Copies version, build and settings info to paste into a bug report" />
-                    <HyperlinkButton x:Name="ResetLink" Content="Reset settings" Click="ResetLink_Click" />
                     <HyperlinkButton x:Name="RepoLink" Content="GitHub" />
                     <HyperlinkButton x:Name="ReleasesLink" Content="Releases" />
                 </StackPanel>
+                <HyperlinkButton x:Name="ResetLink" Content="Reset settings" Click="ResetLink_Click"
+                                 HorizontalAlignment="Left" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

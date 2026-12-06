@@ -29,7 +29,7 @@ public static class ScheduledTask
             <?xml version="1.0" encoding="UTF-16"?>
             <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
               <RegistrationInfo>
-                <Description>Checks for a newer VLC nightly (and updater) and shows a notification. Made by VLC Nightly Updater; removed when you turn the option off or uninstall.</Description>
+                <Description>Checks for a newer VLC nightly (and updater) and shows a notification. Made by VLC Updater; removed when you turn the option off or uninstall.</Description>
               </RegistrationInfo>
               <Triggers>
                 <LogonTrigger>

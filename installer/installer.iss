@@ -2,12 +2,12 @@
 ; Single source for the version: the VERSION file (MAJOR.MINOR.PATCH). MyArch is x64 or arm64.
 ; Requires Windows 10 1809 (build 17763) or newer, including Windows 11. 64-bit and ARM64 only.
 #ifndef MyAppVersion
-  #define MyAppVersion "6.1.0"
+  #define MyAppVersion "7.0.0"
 #endif
 #ifndef MyArch
   #define MyArch "x64"
 #endif
-#define MyAppName "VLC Nightly Updater"
+#define MyAppName "VLC Updater"
 #define MyAppExe "VlcNightlyUpdater.exe"
 #define MyAppUrl "https://github.com/StrikerXR/VLC-nightly-auto-updater"
 
@@ -78,13 +78,15 @@ DisableWelcomePage=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-WindowsVersionNotSupported=VLC Nightly Updater needs Windows 10 version 1809 or newer (or Windows 11).%n%nPlease update Windows and run this setup again.
+WindowsVersionNotSupported=VLC Updater needs Windows 10 version 1809 or newer (or Windows 11).%n%nPlease update Windows and run this setup again.
 ExitSetupTitle=Cancel setup
 
 [InstallDelete]
 ; Clean update: wipe the old program files first. Settings live in %LOCALAPPDATA%\VlcNightlyUpdater
 ; and VLC's config in %APPDATA%\vlc, so neither is touched by an update.
 Type: filesandordirs; Name: "{app}\*"
+; The Start menu entry was called "VLC Nightly Updater" before 7.0.0; remove it so there aren't two.
+Type: files; Name: "{autoprograms}\VLC Nightly Updater.lnk"
 
 [UninstallDelete]
 ; Uninstall removes everything: anything the app created next to itself, plus any Windows crash dumps it caused.
@@ -266,6 +268,29 @@ begin
   end;
 end;
 
+// ---------- icon cache ----------
+// Explorer keeps the old icon in its icon cache. "ie4uinit -show" rebuilds that cache, and the shell change
+// notification tells Explorer to redraw. Best effort: if an old icon still shows, restart Explorer or sign out.
+const
+  SHCNE_ASSOCCHANGED = $08000000;
+  SHCNF_FLUSH = $1000;
+
+procedure SHChangeNotify(EventId: Integer; Flags: Integer; Item1: Integer; Item2: Integer);
+  external 'SHChangeNotify@shell32.dll stdcall';
+
+procedure RefreshIconCache();
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\ie4uinit.exe'), '-show', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_FLUSH, 0, 0);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then RefreshIconCache();
+end;
+
 // ---------- uninstall: remove every trace ----------
 // Names below must match Services/BackgroundCheck.cs. Your VLC settings (%APPDATA%\vlc) are never touched.
 const
@@ -291,6 +316,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
   begin
+    RefreshIconCache();
     // Saved settings, cached VLC installers, state file
     DelTree(ExpandConstant('{localappdata}\VlcNightlyUpdater'), True, True, True);
     // Leftover self-update downloads

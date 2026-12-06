@@ -2,7 +2,6 @@
   SHARED STYLES built from Tokens.xaml. Views use these instead of styling controls by hand:
     VnuCard   rounded surface for every panel and tile
     VnuHero   the status card surface (one size up, its own padding)
-    VnuPill / VnuPillText  small tinted chip for a version or a count
     VnuHeadline  the biggest text on the page (status card)
     VnuLabel  small muted caption (section labels, hints, meta lines)
     VnuMono   monospace value (build numbers)
@@ -32,21 +31,6 @@
         <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource VnuHeroRadius}" />
-    </Style>
-
-    <!-- Rounded chip for a version or a count ("v6.1.0", "3 behind"). -->
-    <Style x:Key="VnuPill" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource VnuBrandTintBrush}" />
-        <Setter Property="CornerRadius" Value="{StaticResource VnuPillRadius}" />
-        <Setter Property="Padding" Value="10,3" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-
-    <Style x:Key="VnuPillText" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource VnuBrandBrush}" />
     </Style>
 
     <!-- The status card's headline: the biggest text on the page. -->
