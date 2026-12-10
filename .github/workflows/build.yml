@@ -1,28 +1,33 @@
 name: Build & Release
 
 # Manual only: Actions > Build & Release > Run workflow.
-# Untick "release" for a build-and-test dry run that publishes nothing.
+# The default is a test build, which publishes nothing. Publishing needs the version typed in as confirmation.
+run-name: "${{ inputs.mode }}${{ inputs.confirm != '' && format(' (v{0})', inputs.confirm) || '' }}"
+
 on:
   workflow_dispatch:
     inputs:
-      release:
-        description: "Publish a GitHub Release (untick for a build-and-test dry run)"
-        type: boolean
-        default: true
+      mode:
+        description: "What should this run do?"
+        type: choice
+        required: true
+        default: "Test build (publishes nothing)"
+        options:
+          - "Test build (publishes nothing)"
+          - "Publish a release"
+          - "Publish a pre-release (the self-updater skips it by default)"
+          - "Draft release (review it before it goes live)"
+          - "Draft pre-release"
+      confirm:
+        description: "Publishing? Type the version to confirm (like 8.0.0). Test build: leave empty."
+        type: string
+        default: ""
       arm64:
-        description: "Also build the ARM64 installer (best-effort, never blocks the release)"
+        description: "Also build the ARM64 installer? (it never blocks x64)"
         type: boolean
         default: true
-      prerelease:
-        description: "Mark the release as a pre-release (the in-app self-updater ignores pre-releases)"
-        type: boolean
-        default: false
-      draft:
-        description: "Create the release as a draft so you can review it first"
-        type: boolean
-        default: false
       notes:
-        description: "Extra release notes shown above the auto-generated changelog (optional)"
+        description: "Anything extra to say in the release notes? (optional)"
         type: string
         default: ""
 
@@ -55,13 +60,17 @@ jobs:
       status: ${{ steps.v.outputs.status }}
       matrix: ${{ steps.v.outputs.matrix }}
       arm64: ${{ steps.v.outputs.arm64 }}
+      release: ${{ steps.v.outputs.release }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      draft: ${{ steps.v.outputs.draft }}
     steps:
       - uses: actions/checkout@main
 
       - id: v
         env:
           GH_TOKEN: ${{ github.token }}
-          WANT_RELEASE: ${{ inputs.release }}
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
           WANT_ARM64: ${{ inputs.arm64 }}
         run: |
           set -euo pipefail
@@ -69,6 +78,27 @@ jobs:
           ver=$(tr -d '[:space:]' < VERSION)
           if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error file=VERSION::VERSION must look like 3.0.0 (got '$ver')"; exit 1
+          fi
+
+          # Turn the form's answer into flags. Anything unexpected is an error, never a release.
+          WANT_RELEASE=true; PRERELEASE=false; DRAFT=false
+          case "$MODE" in
+            "Test build"*)             WANT_RELEASE=false ;;
+            "Publish a release")       ;;
+            "Publish a pre-release"*)  PRERELEASE=true ;;
+            "Draft release"*)          DRAFT=true ;;
+            "Draft pre-release")       PRERELEASE=true; DRAFT=true ;;
+            *) echo "::error::Unknown choice '$MODE'"; exit 1 ;;
+          esac
+
+          # Publishing needs the version typed in. Checked first, so a mistake costs seconds, not a whole build.
+          if [[ "$WANT_RELEASE" == "true" ]]; then
+            typed=$(tr -d '[:space:]' <<< "$CONFIRM")
+            typed=${typed#v}
+            if [[ "$typed" != "$ver" ]]; then
+              echo "::error title=Not confirmed::To publish, run again and type $ver in the confirm box (got '$typed'). Nothing was built or published."
+              exit 1
+            fi
           fi
 
           # Compare against the newest published release (none yet is fine).
@@ -118,6 +148,9 @@ jobs:
             echo "tag=v$ver"
             echo "status=$status"
             echo "arm64=$WANT_ARM64"
+            echo "release=$WANT_RELEASE"
+            echo "prerelease=$PRERELEASE"
+            echo "draft=$DRAFT"
             echo "matrix=$matrix"
           } >> "$GITHUB_OUTPUT"
 
@@ -129,7 +162,7 @@ jobs:
             echo "| Version | \`$ver\` |"
             echo "| Latest published | \`${latest:-none}\` |"
             echo "| Status | $status |"
-            echo "| Release requested | $WANT_RELEASE |"
+            echo "| This run | $MODE |"
             echo "| ARM64 | $WANT_ARM64 |"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -149,6 +182,7 @@ jobs:
       matrix: ${{ fromJSON(needs.version.outputs.matrix) }}
     env:
       APP_VERSION: ${{ needs.version.outputs.app }}
+      RELEASE: ${{ needs.version.outputs.release }}
     steps:
       - uses: actions/checkout@main
 
@@ -227,7 +261,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          & $env:ISCC_PATH "/DMyAppVersion=$env:APP_VERSION" "/DMyArch=${{ matrix.arch }}" installer\installer.iss
+          $defines = @("/DMyAppVersion=$env:APP_VERSION", "/DMyArch=${{ matrix.arch }}")
+          # Test builds pack fast (bigger file). Releases keep maximum compression.
+          if ($env:RELEASE -ne "true") { $defines += "/DFastBuild" }
+          & $env:ISCC_PATH @defines installer\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $setup = "dist\VlcNightlyUpdater-Setup-$env:APP_VERSION-${{ matrix.arch }}.exe"
           if (-not (Test-Path $setup)) { throw "$setup was not produced" }
@@ -274,6 +311,7 @@ jobs:
           name: VlcNightlyUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}
           path: dist/VlcNightlyUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}.exe
           if-no-files-found: error
+          compression-level: 0   # the setup is already compressed: zipping it again only costs time
           retention-days: 14
 
       - name: Summary
@@ -295,7 +333,7 @@ jobs:
   release:
     name: Publish release
     needs: [version, build]
-    if: ${{ inputs.release }}
+    if: ${{ needs.version.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -374,8 +412,8 @@ jobs:
 
       - name: Publish GitHub Release
         env:
-          PRERELEASE: ${{ inputs.prerelease }}
-          DRAFT: ${{ inputs.draft }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          DRAFT: ${{ needs.version.outputs.draft }}
         run: |
           set -euo pipefail
           files=(dist/VlcNightlyUpdater-Setup-*.exe dist/SHA256SUMS.txt)
