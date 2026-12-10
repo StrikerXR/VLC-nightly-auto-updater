@@ -220,6 +220,7 @@ public static class Strings
     // ---- 5.2.1 comforts ----
     public const string Copied = "Copied";
     public const string ClickToCopy = "Click to copy";
+    public const string Verified = "Verified";
     public static string AutoCheckChoice(int hours) => hours == 1 ? "Every hour" : hours == 24 ? "Once a day" : $"Every {hours} hours";
     public const string ResetTitle = "Reset settings?";
     public const string ResetBody = "Every option goes back to its default. Your installed VLC, the build history and the saved installers are not touched, and background notifications stay as they are.";

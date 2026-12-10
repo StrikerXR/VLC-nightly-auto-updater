@@ -42,6 +42,10 @@ public static class AppConfig
     public const int ReleasesToScan = 15; // used when pre-releases are allowed
     public const int HistoryKeep = 20;    // installs remembered for the Builds tab
 
+    // ---- verified build (one build name like 20261209-0438 in a plain text file; a green check shows on a match) ----
+    public const string VerifiedBuildUrl = "https://gist.githubusercontent.com/StrikerXR/3b9d69aa15272e0164a7e6ca80f28965/raw/vlc.txt";
+    public static readonly TimeSpan VerifiedBuildTimeout = TimeSpan.FromSeconds(10);
+
     // ---- downloads and cache ----
     public static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);

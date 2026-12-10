@@ -11,5 +11,6 @@ public static class Icons
     public const string Refresh = "\uE72C";
     public const string Clock = "\uE916";     // time / "how often"
     public const string Bell = "\uEA8F";      // the background check
+    public const string Check = "\uE73E";     // plain check mark
     public const string Tag = "\uE8EC";       // version / release
 }

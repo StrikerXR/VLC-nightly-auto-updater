@@ -12,6 +12,7 @@ public sealed partial class BuildTiles : UserControl
         Installed.Value = folder ?? "\u2014";
         _installedSub = Format.Join(Format.Pretty(folder), NoBreak(arch?.Label()));
         Installed.Sub = _installedSub;
+        ApplyVerified();
     }
 
     public void SetLatest(BuildInfo? latest)
@@ -19,6 +20,22 @@ public sealed partial class BuildTiles : UserControl
         if (latest is null) return;
         Latest.Value = latest.Folder;
         Latest.Sub = Format.Join(Format.Pretty(latest.Folder), NoBreak(latest.Arch.Label()));
+        ApplyVerified();
+    }
+
+    private string? _verified;
+
+    /// <summary>The build name that is known to work (or null). Whichever tile shows it gets the green check.</summary>
+    public void SetVerified(string? build)
+    {
+        _verified = build;
+        ApplyVerified();
+    }
+
+    private void ApplyVerified()
+    {
+        Installed.Verified = _verified is not null && Installed.Value == _verified;
+        Latest.Verified = _verified is not null && Latest.Value == _verified;
     }
 
     private string _installedSub = "";

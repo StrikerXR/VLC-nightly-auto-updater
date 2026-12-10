@@ -46,6 +46,8 @@ public sealed partial class MainWindow
         _target = target;
         _updates.Arch = target;
 
+        _ = ShowVerifiedAsync(); // quiet extra; never waits, never reports a failure
+
         Status.Set(Strings.CheckingVlc, Strings.ChannelDetail(target), Phase.Working);
         var folders = await _updates.ListFoldersAsync(Ct);
         var latest = await _updates.GetLatestAsync(folders, Ct);
