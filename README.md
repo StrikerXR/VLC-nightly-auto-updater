@@ -27,7 +27,7 @@ each live in one file (`Config/`, `Theme/`). `python tools/make_icons.py` regene
   or by downloading it again. The build you backed out of is skipped. Same CPU type only
 - **Install when VLC closes** (new in 5.1): if VLC is open, choose *Wait until VLC closes* (or turn on *Wait for VLC instead of
   closing it*). Nothing is closed for you; VLC isn't reopened afterwards unless *Open VLC after updating* is on
-- **First-run question** (new in 5.1): *Is this the latest nightly?* Yes keeps it; No and *I don't know* install the newest (safe default)
+- **First-run question** (new in 5.1): *Is this the latest nightly?* Yes keeps it; No installs the newest; *I don't know* shows where to find VLC's build date, with *Skip this* to install the newest
 - **Notification buttons** (new in 5.1): *Update now* and *Skip this build* on the new-nightly notification (see "Background update checks")
 - **Changes filter** (new in 5.1): search the commits and optionally hide merges and translations
 - **Copy diagnostics** (new in 5.1): Settings puts a short report on the clipboard for bug reports

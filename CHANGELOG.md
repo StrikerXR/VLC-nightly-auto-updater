@@ -1,12 +1,16 @@
-# What's new in 7.0.0
+# What's new in 8.0.0
 
 ## New
-- **Commits grouped by area.** The Changes tab groups commits under the area their title names, such as Qt or Demux. The biggest group comes first.
-- **Windows names in diagnostics.** *Copy diagnostics* says "Windows 11 26H2" rather than a bare build number, so reports are easier to read.
+- **Version in the title bar.** It sits next to the window title.
+- **Find your build date.** On first start, *I don't know* now shows where VLC keeps its build date. Type it in, or skip to install the newest nightly.
+- **Changed digits.** Build numbers show red for what goes and green for what comes in, before an update and once after it. Settings can turn this off.
+- **Administrator tools.** Start with *Run as administrator* to rebuild VLC's plugin cache or remove its desktop shortcut after updates.
 
 ## Improved
-- **Renamed to VLC Updater.** The window, notifications and Start menu entry use the new name. Your settings are kept.
-- **Fallback for the 4.0 nightly.** If VideoLAN moves the main 4.0 nightly folder, the updater uses the LLVM build of the 4.0 nightly instead.
-- **Slightly flatter icon.** The top edge is softer and the glow is lighter.
-- **Icon refresh after install.** The installer asks Windows to rebuild its icon cache after an update, so the new icon should show up. If an old icon still appears, sign out or restart Explorer.
-- **Reset settings** now sits on its own line, away from the links.
+- **Shorter diagnostics.** Only the facts that help, plus the settings you changed.
+- **Ready for 2027.** Older entries in lists now show their year.
+
+## Fixed
+- **Two dialogs at once** could stop an update with an error. They now wait their turn.
+- **Damaged settings file.** The previous save is used instead of starting over.
+- **Unexpected errors** are logged instead of closing the app.

@@ -51,7 +51,10 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change skip-build / install history           | `MainWindow.Check.cs`, `MainWindow.Install.cs`, `Views/ActionBar.xaml(.cs)`, `Views/BuildsPanel.xaml(.cs)` |
 | Change "Undo last update"                     | `MainWindow.Undo.cs`, `Views/ActionBar.xaml(.cs)` (needs `PreviousBuild/Hash/Arch` in `AppState`) |
 | Change "wait for VLC to close" / the VLC-running dialog | `MainWindow.Vlc.cs`; poll/grace times in `Config/AppConfig.cs` |
-| Change the first-run "Is this the latest?" question | `MainWindow.FirstRun.cs`, `MainWindow.Check.cs` |
+| Change the first-run "Is this the latest?" question | `MainWindow.FirstRun.cs`, `MainWindow.Check.cs`; date help in `Views/BuildDateDialog.xaml(.cs)`, `Config/BuildDate.cs` |
+| Change the red/green changed digits            | `MainWindow.Highlight.cs`, `Config/BuildDiff.cs`, `Views/BuildTiles.xaml.cs` |
+| Change administrator-only tools                | `Services/AdminTools.cs`, `Services/Elevation.cs`, `Views/AdminCard.xaml(.cs)`, `MainWindow.Admin.cs` |
+| Show a dialog                                  | always through `ShowDialogAsync` (`MainWindow.Dialogs.cs`) |
 | Change "Copy diagnostics"                     | `Services/DiagnosticsReport.cs` (text), `MainWindow.Diagnostics.cs` (clipboard), `Views/SettingsPanel.xaml(.cs)` |
 | Change notification buttons / launch links    | `Services/BackgroundRun.cs` (buttons), `Services/LaunchIntent.cs` (links), `App.xaml.cs`, `MainWindow.xaml.cs` |
 | Change the Changes filter                     | `Services/CommitFilter.cs` (rules), `Views/ChangesPanel.xaml(.cs)` |
