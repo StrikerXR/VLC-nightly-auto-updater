@@ -39,6 +39,9 @@ public sealed partial class SettingsPanel : UserControl
     /// <summary>"Run a check now" was pressed.</summary>
     public event EventHandler? BackgroundCheckNowRequested;
 
+    public event EventHandler? HighlightChanged;
+    public event EventHandler? RebuildCacheRequested;
+
     public SettingsPanel()
     {
         InitializeComponent();
@@ -54,6 +57,13 @@ public sealed partial class SettingsPanel : UserControl
             Save(s => s.AllowPreRelease = PreRow.IsOn);
             RecheckRequested?.Invoke(this, EventArgs.Empty); // changes which updater version counts as "newest"
         };
+        HighlightRow.Toggled += (_, _) =>
+        {
+            Save(s => s.HighlightChanges = HighlightRow.IsOn);
+            HighlightChanged?.Invoke(this, EventArgs.Empty);
+        };
+        Admin.RemoveShortcutChanged += (_, on) => Save(s => s.RemoveVlcShortcut = on);
+        Admin.RebuildCacheRequested += (_, _) => RebuildCacheRequested?.Invoke(this, EventArgs.Empty);
         TopRow.Toggled += (_, _) =>
         {
             Save(s => s.AlwaysOnTop = TopRow.IsOn);
@@ -79,6 +89,8 @@ public sealed partial class SettingsPanel : UserControl
         PreRow.IsOn = state.AllowPreRelease;
         WhatsNewRow.IsOn = state.ShowWhatsNew;
         TopRow.IsOn = state.AlwaysOnTop;
+        HighlightRow.IsOn = state.HighlightChanges;
+        Admin.Load(Elevation.IsElevated, state.RemoveVlcShortcut);
         BuildIntervalPicker();
         BuildArchPicker();
         BuildAccentRow();
@@ -101,6 +113,7 @@ public sealed partial class SettingsPanel : UserControl
         PausePicker.IsEnabled = !busy;
         IntervalPicker.IsEnabled = !busy;
         ResetLink.IsEnabled = !busy;
+        Admin.SetBusy(busy);
         foreach (var b in _accentButtons) b.IsEnabled = !busy;
         SetBackgroundBusy(busy);
     }

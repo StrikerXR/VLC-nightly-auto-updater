@@ -24,6 +24,11 @@
     <SolidColorBrush x:Key="VnuPhaseBadBrush" Color="#FFFF6B6B" />
     <SolidColorBrush x:Key="VnuPhaseBadTintBrush" Color="#33FF6B6B" />
 
+    <!-- Changed characters on build numbers -->
+    <SolidColorBrush x:Key="VnuRemovedBrush" Color="#FFC42B1C" />
+    <SolidColorBrush x:Key="VnuAddedBrush" Color="#FF0F7B0F" />
+    <SolidColorBrush x:Key="VnuHighlightTextBrush" Color="#FFFFFFFF" />
+
     <!-- Shape -->
     <CornerRadius x:Key="VnuCardRadius">12</CornerRadius>
     <CornerRadius x:Key="VnuHeroRadius">16</CornerRadius>

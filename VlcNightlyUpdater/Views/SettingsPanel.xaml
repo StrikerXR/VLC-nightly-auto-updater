@@ -102,10 +102,15 @@
                         <StackPanel x:Name="AccentRow" Orientation="Horizontal" Spacing="6" />
                     </StackPanel>
                     <Rectangle Style="{StaticResource VnuDivider}" />
+                    <v:ToggleRow x:Name="HighlightRow" Glyph="&#xE7E6;" Title="Highlight changed digits"
+                                 Hint="Red and green on build numbers before an update, and once after it." />
+                    <Rectangle Style="{StaticResource VnuDivider}" />
                     <v:ToggleRow x:Name="TopRow" Glyph="&#xE840;" Title="Keep this window on top"
                                  Hint="Handy while you watch the download. Off: it behaves like any other window." />
                 </StackPanel>
             </Border>
+
+            <v:AdminCard x:Name="Admin" />
 
             <StackPanel Spacing="2">
                 <TextBlock x:Name="ModeText" Style="{StaticResource VnuLabel}" TextWrapping="Wrap" Margin="4,0,0,0" />

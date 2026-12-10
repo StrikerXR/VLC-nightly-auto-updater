@@ -1,20 +1,21 @@
 using Microsoft.UI.Xaml.Controls;
 using VlcNightlyUpdater.Services;
+using VlcNightlyUpdater.Views;
 
 namespace VlcNightlyUpdater;
 
 /// <summary>
 /// First run with VLC already installed: the updater has no record of which nightly that is, so it asks once.
-/// Yes = keep it (record the newest nightly as installed). No or "I don't know" = install the newest nightly now,
-/// because a possibly-old build is the riskier guess. Closing the dialog counts as "I don't know".
+/// Yes = the newest. No = install the newest. "I don't know" = help find the build date in VLC's About box;
+/// "Skip this" (or a date that matches nothing) installs the newest, because a possibly-old build is the riskier guess.
 /// The question is asked again on the next launch if nothing was installed or recorded. Wording lives in Strings.cs.
 /// </summary>
 public sealed partial class MainWindow
 {
-    /// <summary>True = the user says VLC is already the newest nightly. False = No, "I don't know" or dialog dismissed.</summary>
-    private async Task<bool> AskIsLatestAsync(BuildInfo latest, VlcArch target)
+    /// <summary>The nightly that is installed, or null when it isn't known and the newest should be installed.</summary>
+    private async Task<string?> IdentifyInstalledAsync(BuildInfo latest, VlcArch target, IReadOnlyList<string> folders)
     {
-        var result = await new ContentDialog
+        var result = await ShowDialogAsync(new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
             Title = Strings.FirstRunQuestion,
@@ -22,9 +23,17 @@ public sealed partial class MainWindow
             PrimaryButtonText = Strings.AnswerYes,
             SecondaryButtonText = Strings.AnswerNo,
             CloseButtonText = Strings.AnswerUnsure,
-            DefaultButton = ContentDialogButton.Close // the safe answer is the one Enter picks
-        }.ShowAsync();
+            DefaultButton = ContentDialogButton.Close // Enter never installs anything from here
+        });
 
-        return result == ContentDialogResult.Primary;
+        if (result == ContentDialogResult.Primary) return latest.Folder;
+        if (result == ContentDialogResult.Secondary) return null;
+
+        var dialog = new BuildDateDialog(Root.XamlRoot, folders);
+        dialog.OpenVlcRequested += (_, _) =>
+        {
+            try { VlcProcess.Launch(); } catch { /* they can open it themselves */ }
+        };
+        return await ShowDialogAsync(dialog) == ContentDialogResult.Primary ? dialog.Matched : null;
     }
 }

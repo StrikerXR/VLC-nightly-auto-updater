@@ -20,6 +20,11 @@
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Image x:Name="LogoImage" Width="20" Height="20" VerticalAlignment="Center" />
                 <TextBlock Text="VLC Updater" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="VersionText" Style="{StaticResource VnuLabel}" VerticalAlignment="Center" />
+                <Border x:Name="AdminBadge" Background="{StaticResource VnuBrandTintBrush}" CornerRadius="6" Padding="6,1"
+                        VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock Text="Admin" Style="{StaticResource VnuLabel}" />
+                </Border>
             </StackPanel>
         </Grid>
 

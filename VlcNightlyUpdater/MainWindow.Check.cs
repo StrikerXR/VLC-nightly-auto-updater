@@ -26,6 +26,7 @@ public sealed partial class MainWindow
     private async Task CheckFlowAsync()
     {
         ClearExpiredPause();
+        _justUpdated = null; // the "what changed" highlight is shown once
         _pending = null;
         _pendingIsSwitch = false;
 
@@ -61,19 +62,24 @@ public sealed partial class MainWindow
             StateStore.Save(_state);
             Actions.SetLastChecked(_state.LastChecked);
 
-            if (!await AskIsLatestAsync(latest, target))
+            if (await IdentifyInstalledAsync(latest, target, folders) is not { } have)
             {
-                await InstallBuildAsync(latest); // "No" and "I don't know": install the newest to be safe
+                await InstallBuildAsync(latest); // unknown or old: install the newest to be safe
                 return;
             }
 
-            _state.InstalledBuild = latest.Folder;
-            _state.InstalledHash = latest.Hash;
+            _state.InstalledBuild = have;
+            _state.InstalledHash = have == latest.Folder ? latest.Hash : (await _updates.ResolveAsync(have, Ct))?.Hash;
             _state.InstalledArch = target.Key();
             StateStore.Save(_state);
-            Tiles.SetInstalled(latest.Folder, target);
-            Status.Set(Strings.FirstRun, Strings.FirstRunDetail, Phase.Good);
-            return;
+            Tiles.SetInstalled(have, target);
+
+            if (have == latest.Folder)
+            {
+                Status.Set(Strings.FirstRun, Strings.FirstRunDetail, Phase.Good);
+                return;
+            }
+            // An older build: carry on below, so auto-update, pause and skip behave as usual.
         }
 
         StateStore.Save(_state);

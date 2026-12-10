@@ -78,6 +78,10 @@ public static class AppConfig
     public static readonly TimeSpan BackgroundSnooze = TimeSpan.FromHours(24); // "Remind me later"
     public const int BackgroundJitterMinutes = 15;                        // spread runs out so we don't hit the server in lockstep
 
+    // ---- administrator tools ----
+    public const string VlcShortcutName = "VLC media player.lnk";
+    public const int PluginCacheMinutes = 3;
+
     // ---- must equal AppId in installer.iss (Inno Setup appends "_is1") ----
     public const string UninstallKey =
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B3F1C2A4-7D5E-4A9B-9C21-5E8F0A6D1B77}_is1";

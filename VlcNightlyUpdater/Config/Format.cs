@@ -23,9 +23,13 @@ public static class Format
             0 => $"Today {t:HH:mm}",
             1 => $"Yesterday {t:HH:mm}",
             < 7 => $"{t:dddd} {t:HH:mm}",
-            _ => t.ToString("MMM d, HH:mm", CultureInfo.InvariantCulture)
+            _ => Stamp(t)
         };
     }
+
+    /// <summary>"Nov 28, 14:02", with the year when it isn't this year (so 2026 and 2027 don't look alike).</summary>
+    public static string Stamp(DateTime t) =>
+        t.ToString(t.Year == DateTime.Today.Year ? "MMM d, HH:mm" : "MMM d yyyy, HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>"Nov 30, 2026" for a release date.</summary>
     public static string Day(DateTimeOffset t) => t.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture);

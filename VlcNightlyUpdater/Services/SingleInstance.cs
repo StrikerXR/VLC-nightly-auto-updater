@@ -16,18 +16,32 @@ public static class SingleInstance
     /// <summary>Waits a moment so a self-update relaunch isn't blocked by the old process that is still closing.</summary>
     public static bool TryAcquire()
     {
-        _mutex = new Mutex(false, @"Local\VlcNightlyUpdater.SingleInstance");
-        try { return _mutex.WaitOne(TimeSpan.FromSeconds(3)); }
+        try
+        {
+            _mutex = new Mutex(false, @"Local\VlcNightlyUpdater.SingleInstance");
+            return _mutex.WaitOne(TimeSpan.FromSeconds(3));
+        }
         catch (AbandonedMutexException) { return true; }
+        catch (UnauthorizedAccessException) { return false; } // a copy running as administrator holds it
     }
 
     /// <summary>True if another updater window is open right now (doesn't wait, doesn't take the lock).</summary>
     public static bool IsRunning()
     {
-        if (!Mutex.TryOpenExisting(@"Local\VlcNightlyUpdater.SingleInstance", out var m)) return false;
-        m.Dispose();
-        return true;
+        try
+        {
+            if (!Mutex.TryOpenExisting(@"Local\VlcNightlyUpdater.SingleInstance", out var m)) return false;
+            m.Dispose();
+            return true;
+        }
+        catch (UnauthorizedAccessException) { return true; }
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
+
+    /// <summary>"Run as administrator" while a normal copy is open: say so, or the admin tools would silently not appear.</summary>
+    public static void ExplainAlreadyOpen() => MessageBox(IntPtr.Zero, Strings.CloseOtherFirst, AppConfig.AppName, 0x40);
 
     /// <summary>Finds the already-open window (by its title, set from AppConfig.AppName) and shows it.</summary>
     public static void FocusExisting()

@@ -8,7 +8,13 @@ public partial class App : Application
 {
     private Window? _window;
 
-    public App() => InitializeComponent();
+    public App()
+    {
+        InitializeComponent();
+        // Stability: log an unexpected error and keep the window open instead of vanishing.
+        UnhandledException += (_, e) => { CrashLog.Write(e.Exception); e.Handled = true; };
+        TaskScheduler.UnobservedTaskException += (_, e) => { CrashLog.Write(e.Exception); e.SetObserved(); };
+    }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
@@ -43,7 +49,8 @@ public partial class App : Application
 
         if (!SingleInstance.TryAcquire())
         {
-            SingleInstance.FocusExisting();
+            if (Elevation.IsElevated) SingleInstance.ExplainAlreadyOpen();
+            else SingleInstance.FocusExisting();
             Environment.Exit(0);
             return;
         }

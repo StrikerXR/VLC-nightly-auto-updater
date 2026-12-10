@@ -10,7 +10,7 @@ public sealed partial class MainWindow
 {
     /// <summary>Two-button dialog. Returns true if the main button was pressed.</summary>
     private async Task<bool> ConfirmAsync(string title, string body, string yes, bool yesIsDefault = false) =>
-        await new ContentDialog
+        await ShowDialogAsync(new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
             Title = title,
@@ -18,7 +18,7 @@ public sealed partial class MainWindow
             PrimaryButtonText = yes,
             CloseButtonText = Strings.Cancel,
             DefaultButton = yesIsDefault ? ContentDialogButton.Primary : ContentDialogButton.Close
-        }.ShowAsync() == ContentDialogResult.Primary;
+        }) == ContentDialogResult.Primary;
 
     private Task<bool> ConfirmArchSwitchAsync(VlcArch from, VlcArch to) =>
         ConfirmAsync(Strings.SwitchDialogTitle(to), Strings.SwitchDialogBody(from, to), Strings.InstallArch(to));
@@ -28,7 +28,7 @@ public sealed partial class MainWindow
     /// <summary>VLC is open: close it for me, wait until I close it, or cancel.</summary>
     private async Task<VlcChoice> AskVlcRunningAsync()
     {
-        var result = await new ContentDialog
+        var result = await ShowDialogAsync(new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
             Title = Strings.VlcRunningTitle,
@@ -37,7 +37,7 @@ public sealed partial class MainWindow
             SecondaryButtonText = Strings.WaitForClose,
             CloseButtonText = Strings.Cancel,
             DefaultButton = ContentDialogButton.Primary
-        }.ShowAsync();
+        });
 
         return result switch
         {

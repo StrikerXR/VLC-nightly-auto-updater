@@ -16,7 +16,7 @@ public static class VlcProcess
     public static void Launch()
     {
         var exe = VlcLocator.FindVlcExe();
-        if (exe is not null) Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        if (exe is not null) Elevation.OpenAsUser(exe); // never start VLC as administrator
     }
 
     /// <summary>Opens %APPDATA%\vlc (or %APPDATA% if VLC has no folder yet).</summary>

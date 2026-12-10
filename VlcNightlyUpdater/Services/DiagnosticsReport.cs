@@ -5,61 +5,64 @@ using System.Text;
 namespace VlcNightlyUpdater.Services;
 
 /// <summary>
-/// Builds the plain-text "Copy diagnostics" report for bug reports. No UI, no network, nothing secret: versions, what
-/// is installed, the settings and the last status line. Paths under the user's profile are shortened. To add a line,
-/// add it in <see cref="Build"/>; keep it short and keep personal data out.
+/// The "Copy diagnostics" report: only what helps with a bug. Settings are listed only when changed from default.
+/// No UI, no network, nothing secret; paths under the user's profile are shortened.
 /// </summary>
 public static class DiagnosticsReport
 {
     public static string Build(AppState s, VlcArch target, string? latestFolder, string statusTitle, string? statusDetail, string phase)
     {
-        static string OnOff(bool b) => b ? "on" : "off";
         var sb = new StringBuilder();
-        void Line(string label, string? value) => sb.AppendLine($"{label,-14}{(string.IsNullOrWhiteSpace(value) ? "-" : value)}");
+        void Line(string label, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value)) sb.AppendLine($"{label,-11}{value}");
+        }
 
-        sb.AppendLine($"{AppConfig.AppName} diagnostics");
-        sb.AppendLine("Made by the updater. Your user folder is shortened; look it over before you share it.");
-        sb.AppendLine();
-
-        var mode = Portable.IsPortable ? "portable" : SelfUpdater.IsInstalledCopy() ? "installed" : "run from a build folder";
-        Line("Updater", $"{Net.CurrentVersion} · {mode} · {ArchInfo.ProcessArch.Label()} app");
+        var mode = Portable.IsPortable ? "portable" : SelfUpdater.IsInstalledCopy() ? "installed" : "build folder";
+        sb.AppendLine($"{AppConfig.AppName} {Net.CurrentVersion} · {mode} · {ArchInfo.ProcessArch.Label()} · admin {(Elevation.IsElevated ? "yes" : "no")}");
         Line("Windows", $"{WindowsInfo.Describe()} · {RuntimeInformation.OSArchitecture}");
 
         var vlc = VlcLocator.Find();
-        Line("VLC", vlc is null ? "not found" : Format.Join(vlc.Arch?.Label() ?? "unknown CPU type", VlcVersion(vlc.Exe)).Replace("  ·  ", " · "));
-        Line("Channel", $"{target.Label()} nightly");
+        Line("VLC", vlc is null ? "not found" : $"{VlcVersion(vlc.Exe)} {vlc.Arch?.Label()}".Trim());
         Line("Installed", Describe(s.InstalledBuild, s.InstalledHash, s.InstalledArch));
-        Line("Previous", Describe(s.PreviousBuild, s.PreviousHash, s.PreviousArch));
-        Line("Newest seen", latestFolder);
+        Line("Newest", latestFolder is null ? "not checked" : $"{latestFolder} · {target.Label()}");
         Line("Skipped", s.SkippedBuild);
-        Line("Last checked", s.LastChecked?.ToString("yyyy-MM-dd HH:mm"));
-        sb.AppendLine();
-
+        Line("Checked", s.LastChecked?.ToString("yyyy-MM-dd HH:mm"));
         Line("Status", $"{phase} · {statusTitle}");
-        if (!string.IsNullOrWhiteSpace(statusDetail)) Line("", statusDetail);
-        sb.AppendLine();
-
-        sb.AppendLine("Settings");
-        Line("  Auto-update", OnOff(s.AutoUpdate));
-        Line("  Paused until", s.IsAutoUpdatePaused() ? s.AutoUpdatePausedUntil?.ToString("yyyy-MM-dd HH:mm") : null);
-        Line("  Open VLC after", OnOff(s.LaunchAfterUpdate));
-        Line("  Wait for VLC", OnOff(s.WaitForVlc));
-        Line("  Self-update", OnOff(s.AutoUpdateSelf));
-        Line("  What's new", OnOff(s.ShowWhatsNew));
-        Line("  Pre-releases", OnOff(s.AllowPreRelease));
-        Line("  Background", OnOff(s.BackgroundCheck));
-        Line("  Background every", $"{s.BackgroundEveryHours} h");
-        Line("  Background last", s.LastBackgroundRun?.ToString("yyyy-MM-dd HH:mm"));
-        Line("  Background found", s.LastBackgroundResult);
-        Line("  CPU override", s.ArchOverride);
-        Line("  Cache keeps", s.CacheKeep.ToString());
-        Line("  Check every", $"{s.AutoCheckHours} h");
-        Line("  On top", OnOff(s.AlwaysOnTop));
+        Line("", statusDetail);
+        Line("Changed", Changed(s));
 
         var (count, bytes) = InstallerCache.Stats();
-        Line("Cache", $"{count} installer{(count == 1 ? "" : "s")} · {Format.Bytes(bytes)}");
+        Line("Cache", $"{count} · {Format.Bytes(bytes)}");
+        Line("Last crash", CrashLog.Last());
 
         return Shorten(sb.ToString().TrimEnd());
+    }
+
+    /// <summary>"AutoUpdate=off, AlwaysOnTop=on" for every setting that isn't at its default.</summary>
+    private static string Changed(AppState s)
+    {
+        var d = new AppState();
+        var list = new List<string>();
+        void Flag(string name, bool now, bool normal) { if (now != normal) list.Add($"{name} {(now ? "on" : "off")}"); }
+        void Value<T>(string name, T now, T normal) { if (!Equals(now, normal)) list.Add($"{name} {now}"); }
+
+        Flag("auto-update", s.AutoUpdate, d.AutoUpdate);
+        Flag("open-VLC-after", s.LaunchAfterUpdate, d.LaunchAfterUpdate);
+        Flag("wait-for-VLC", s.WaitForVlc, d.WaitForVlc);
+        Flag("self-update", s.AutoUpdateSelf, d.AutoUpdateSelf);
+        Flag("whats-new", s.ShowWhatsNew, d.ShowWhatsNew);
+        Flag("pre-releases", s.AllowPreRelease, d.AllowPreRelease);
+        Flag("background", s.BackgroundCheck, d.BackgroundCheck);
+        Flag("highlight", s.HighlightChanges, d.HighlightChanges);
+        Flag("remove-shortcut", s.RemoveVlcShortcut, d.RemoveVlcShortcut);
+        Flag("on-top", s.AlwaysOnTop, d.AlwaysOnTop);
+        Value("cpu", s.ArchOverride, d.ArchOverride);
+        Value("cache-keep", s.CacheKeep, d.CacheKeep);
+        Value("check-hours", s.AutoCheckHours, d.AutoCheckHours);
+        Value("background-hours", s.BackgroundEveryHours, d.BackgroundEveryHours);
+        if (s.IsAutoUpdatePaused()) list.Add($"paused until {s.AutoUpdatePausedUntil:yyyy-MM-dd HH:mm}");
+        return list.Count == 0 ? "defaults" : string.Join(", ", list);
     }
 
     private static string Describe(string? build, string? hash, string? arch) =>

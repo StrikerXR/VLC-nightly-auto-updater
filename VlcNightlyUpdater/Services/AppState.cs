@@ -61,6 +61,11 @@ public sealed class AppState
     /// <summary>true while the automatic-install pause is running.</summary>
     public bool IsAutoUpdatePaused() => AutoUpdatePausedUntil is { } until && DateTime.Now < until;
 
+    /// <summary>Mark the changed characters of build numbers in red/green before an update and once after it.</summary>
+    public bool HighlightChanges { get; set; } = true;
+    /// <summary>Only acts when running as administrator: delete VLC's all-users desktop shortcut after an install.</summary>
+    public bool RemoveVlcShortcut { get; set; }
+
     // ---- history & skipping ----
     /// <summary>A nightly the user chose to skip. Treated as "not newer" until a newer nightly shows up.</summary>
     public string? SkippedBuild { get; set; }

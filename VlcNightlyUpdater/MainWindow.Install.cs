@@ -43,6 +43,11 @@ public sealed partial class MainWindow
             return;
         }
 
+        // Show what is about to change while it downloads.
+        _justUpdated = null;
+        if (_state.HighlightChanges && _state.InstalledBuild is { } old && build.Folder == _latest?.Folder)
+            Tiles.ShowPending(old, build.Folder);
+
         // Get the installer first while VLC keeps running: only close it right before installing.
         var installer = await EnsureInstallerAsync(build);
 
@@ -57,7 +62,7 @@ public sealed partial class MainWindow
         var installed = false;
         try
         {
-            Status.Set(Strings.Installing, Strings.InstallingDetail, Phase.Working);
+            Status.Set(Strings.Installing, Elevation.IsElevated ? null : Strings.InstallingDetail, Phase.Working);
             Status.SetBar(true);
 
             var code = await UpdateService.InstallAsync(installer);
@@ -74,7 +79,10 @@ public sealed partial class MainWindow
         finally
         {
             // If we closed VLC and then the install failed or UAC was declined, put the user's VLC back.
-            if (!installed && wasRunning) VlcProcess.Launch();
+            if (!installed && wasRunning)
+            {
+                try { VlcProcess.Launch(); } catch (Exception ex) { CrashLog.Write(ex); } // keep the real error
+            }
         }
 
         // Make sure it really landed, and as the architecture we meant to install.
@@ -102,11 +110,16 @@ public sealed partial class MainWindow
         PruneCache(build.Arch, installer); // keep the last few for offline rollback and undo
         Builds.Refresh();
         Tiles.SetInstalled(build.Folder, actualArch);
+        if (from is not null && from != build.Folder) _justUpdated = (from, build.Folder);
+        if (_state.RemoveVlcShortcut && Elevation.IsElevated) AdminTools.RemoveDesktopShortcut();
 
         var note = actualArch != build.Arch ? Strings.ArchNote(actualArch, build.Arch) : "";
         Status.Set(Strings.Updated, Strings.UpdatedDetail(build.Folder, actualArch, note), Phase.Good);
 
-        if (_state.LaunchAfterUpdate || wasRunning) VlcProcess.Launch();
+        if (_state.LaunchAfterUpdate || wasRunning)
+        {
+            try { VlcProcess.Launch(); } catch (Exception ex) { CrashLog.Write(ex); } // the update itself worked
+        }
     }
 
     /// <summary>Trims the offline cache to the user's setting. The installers of the current and the previous build are never deleted.</summary>

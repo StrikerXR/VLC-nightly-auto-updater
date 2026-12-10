@@ -59,13 +59,13 @@ public sealed partial class MainWindow
             _state.BackgroundCheck = !on; // Windows refused: keep the switch honest
             StateStore.Save(_state);
             Settings.ReloadBackground();
-            await new ContentDialog
+            await ShowDialogAsync(new ContentDialog
             {
                 XamlRoot = Root.XamlRoot,
                 Title = on ? Strings.BackgroundOnFailed : Strings.BackgroundOffFailed,
                 Content = ex.Message,
                 CloseButtonText = Strings.Ok
-            }.ShowAsync();
+            });
         }
         finally
         {

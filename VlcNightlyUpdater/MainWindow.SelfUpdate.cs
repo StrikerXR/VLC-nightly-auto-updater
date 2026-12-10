@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using VlcNightlyUpdater.Services;
 using VlcNightlyUpdater.Views;
 
@@ -85,10 +84,10 @@ public sealed partial class MainWindow
         if (_selfUpdate is not { } info) return;
         try
         {
-            await new WhatsNewDialog(Root.XamlRoot, Strings.UpdateDialogTitle(info.Version),
+            await ShowDialogAsync(new WhatsNewDialog(Root.XamlRoot, Strings.UpdateDialogTitle(info.Version),
                 Strings.SelfUpdateRange(info.Version),
                 info.Notes.Length > 0 ? info.Notes : Strings.NoNotes,
-                primary: null, Strings.Close).ShowAsync();
+                primary: null, Strings.Close));
         }
         catch { /* a dialog must never break the check flow */ }
     }
@@ -126,7 +125,7 @@ public sealed partial class MainWindow
 
     private static void OpenUrl(string url)
     {
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        try { Elevation.OpenAsUser(url); }
         catch { /* no default browser: nothing sensible to do */ }
     }
 

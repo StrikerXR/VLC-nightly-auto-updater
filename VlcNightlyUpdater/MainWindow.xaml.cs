@@ -22,6 +22,9 @@ namespace VlcNightlyUpdater;
 ///   MainWindow.Shortcuts.cs   keyboard shortcuts
 ///   MainWindow.Comfort.cs     keep on top, check interval, reset settings, un-skip
 ///   MainWindow.Activity.cs    the activity log (Builds tab)
+///   MainWindow.Dialogs.cs     one dialog at a time
+///   MainWindow.Highlight.cs   changed digits on the tiles
+///   MainWindow.Admin.cs       administrator-only tools
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -62,6 +65,8 @@ public sealed partial class MainWindow : Window
         _state.AutoCheckHours = Math.Clamp(_state.AutoCheckHours, AppConfig.AutoCheckChoices.Min(), AppConfig.AutoCheckChoices.Max());
         ApplyAlwaysOnTop();
         SetupShortcuts();
+        VersionText.Text = Net.CurrentVersion.ToString();
+        AdminBadge.Visibility = Elevation.IsElevated ? Visibility.Visible : Visibility.Collapsed;
 
         // wiring: views raise events, this file decides what they mean
         Status.CancelClicked += (_, _) => _opCts?.Cancel();
@@ -98,6 +103,8 @@ public sealed partial class MainWindow : Window
         Settings.AlwaysOnTopChanged += (_, _) => ApplyAlwaysOnTop();
         Settings.CheckIntervalChanged += (_, _) => ApplyCheckInterval();
         Settings.ResetRequested += async (_, _) => await ResetSettingsAsync();
+        Settings.HighlightChanged += (_, _) => RefreshHighlight();
+        Settings.RebuildCacheRequested += async (_, _) => await RunGuardedAsync(RebuildPluginCacheAsync);
         Builds.UnskipRequested += async (_, _) => await ClearSkipAsync();
         Builds.ActivityClearRequested += OnActivityClearRequested;
         Actions.SkipClicked += (_, _) => SkipPendingBuild();
@@ -266,6 +273,7 @@ public sealed partial class MainWindow : Window
                 SetBusy(false);
                 Actions.SetPrimary(updateWaiting: _pending is not null, canSkip: _pending is not null && !_pendingIsSwitch);
                 RefreshUndo();
+                RefreshHighlight();
                 Builds.SetSkipped(_state.SkippedBuild);
                 _ = RefreshChangesAsync();
             }

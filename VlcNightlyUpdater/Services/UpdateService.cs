@@ -101,7 +101,8 @@ public sealed class UpdateService
         if (File.Exists(path))
         {
             stage.Report(InstallStage.UsingCache);
-            if (await InstallerCache.IsValidAsync(path, ct).ConfigureAwait(false))
+            if (await InstallerCache.IsValidAsync(path, ct).ConfigureAwait(false) &&
+                await PassesElevatedCheckAsync(path, build, ct).ConfigureAwait(false))
             {
                 InstallerCache.Touch(path);
                 return path;
@@ -130,6 +131,18 @@ public sealed class UpdateService
                 // Corrupt (a resumed .part can carry bad bytes). VerifyAsync already deleted it: go again from zero.
             }
         }
+    }
+
+    /// <summary>
+    /// As administrator there is no UAC prompt, and the cache is writable by any program: check a cached installer
+    /// against VideoLAN's checksum again. Offline, the local checksum has to do.
+    /// </summary>
+    private static async Task<bool> PassesElevatedCheckAsync(string path, BuildInfo build, CancellationToken ct)
+    {
+        if (!Elevation.IsElevated || string.IsNullOrEmpty(build.ShaUrl)) return true;
+        try { await VerifyAsync(path, build, ct).ConfigureAwait(false); return true; }
+        catch (InvalidDataException) { return false; }
+        catch (HttpRequestException) { return true; }
     }
 
     private static async Task VerifyAsync(string file, BuildInfo build, CancellationToken ct)

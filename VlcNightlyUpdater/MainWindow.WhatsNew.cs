@@ -23,7 +23,7 @@ public sealed partial class MainWindow
             info.Notes.Length > 0 ? info.Notes : Strings.NoNotes,
             canInstall ? Strings.UpdateAndRestart : Strings.OpenDownloadPage,
             Strings.Later);
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        return await ShowDialogAsync(dialog) == ContentDialogResult.Primary;
     }
 
     /// <summary>First launch after the updater was updated: show what changed, once. Fresh installs stay quiet.</summary>
@@ -44,8 +44,8 @@ public sealed partial class MainWindow
 
         try
         {
-            await new WhatsNewDialog(Root.XamlRoot, Strings.JustUpdatedTitle(Net.CurrentVersion),
-                Strings.JustUpdatedRange(before, now), notes, primary: null, Strings.GotIt).ShowAsync();
+            await ShowDialogAsync(new WhatsNewDialog(Root.XamlRoot, Strings.JustUpdatedTitle(Net.CurrentVersion),
+                Strings.JustUpdatedRange(before, now), notes, primary: null, Strings.GotIt));
         }
         catch { /* a dialog must never stop the update check */ }
     }
@@ -56,8 +56,8 @@ public sealed partial class MainWindow
         var notes = ReleaseNotes.LoadBundled();
         try
         {
-            await new WhatsNewDialog(Root.XamlRoot, Strings.WhatsNewTitle(Net.CurrentVersion), $"v{Net.CurrentVersion}",
-                notes.Length > 0 ? notes : Strings.NoNotes, primary: null, Strings.Close).ShowAsync();
+            await ShowDialogAsync(new WhatsNewDialog(Root.XamlRoot, Strings.WhatsNewTitle(Net.CurrentVersion), $"v{Net.CurrentVersion}",
+                notes.Length > 0 ? notes : Strings.NoNotes, primary: null, Strings.Close));
         }
         catch { }
     }

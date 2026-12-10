@@ -26,10 +26,20 @@ public static class Strings
     public static string FirstRunQuestionBody(string folder, VlcArch a) =>
         $"This is the first time the updater has seen your VLC, so it doesn't know which nightly you have. " +
         $"The newest {a.Label()} nightly is {folder} ({Format.Pretty(folder)}). " +
-        "If you're not sure, choose I don't know: the updater installs the newest one to be safe. Your VLC settings are kept.";
+        "If you're not sure, choose I don't know and the updater helps you check. Your VLC settings are kept.";
     public const string AnswerYes = "Yes, it's the latest";
     public const string AnswerNo = "No";
     public const string AnswerUnsure = "I don't know";
+    public const string DateNotRead = "Type it like Dec 9 2026 04:15.";
+    public const string DateNoMatch = "No nightly matches this date. The newest one will be installed.";
+    public static string DateMatch(string folder) => $"Matches nightly {folder}.";
+    public const string WasPrefix = "was ";
+    public const string CloseVlcFirst = "Close VLC, then try again.";
+    public const string RebuildingCache = "Rebuilding the VLC plugin cache\u2026";
+    public const string CacheRebuilt = "Plugin cache rebuilt";
+    public const string NoCacheGen = "vlc-cache-gen.exe wasn't found in Program Files\\VideoLAN\\VLC.";
+    public static string CacheGenFailed(int code) => $"vlc-cache-gen exited with code {code}.";
+    public const string CloseOtherFirst = "VLC Updater is already open. Close it first, then run it as administrator again.";
     public const string UpToDate = "VLC is up to date";
     public static string UpToDateDetail(VlcArch a) => $"You're on the newest {a.Label()} nightly.";
     public const string UpdateAvailable = "Update available";
@@ -227,7 +237,7 @@ public static class Strings
 
     // ---- activity log / pause ----
     public const string ActivityNone = "Nothing yet. Checks, installs and problems are listed here.";
-    public static string ActivityLine(ActivityEntry e) => Format.Join($"{e.When:MMM d, HH:mm}", e.Title, e.Detail);
+    public static string ActivityLine(ActivityEntry e) => Format.Join(Format.Stamp(e.When), e.Title, e.Detail);
     public const string PausedTitle = "Updates paused";
     public static string PausedDetail(string folder, DateTime until) =>
         $"{folder} is ready. Automatic installs are paused until {until:MMM d, HH:mm}. Press Update now to install it.";
@@ -249,5 +259,5 @@ public static class Strings
         $"{folder} was skipped. You'll get the next nightly. You can still install it from the Builds tab.";
     public const string HistoryNone = "No installs yet. Updates you make here are listed with their dates.";
     public static string HistoryLine(HistoryEntry e) =>
-        Format.Join($"{e.When:MMM d, HH:mm}", $"{e.From ?? "\u2014"}  \u2192  {e.To}", e.Arch);
+        Format.Join(Format.Stamp(e.When), $"{e.From ?? "\u2014"}  \u2192  {e.To}", e.Arch);
 }

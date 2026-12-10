@@ -13,15 +13,23 @@ public static class StateStore
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VlcNightlyUpdater");
     private static readonly string FilePath = Path.Combine(Dir, "state.json");
 
-    public static AppState Load()
+    /// <summary>Reads state.json, or the backup of the previous save if it is damaged.</summary>
+    public static AppState Load() => TryRead(FilePath) ?? TryRead(FilePath + ".bak") ?? new AppState();
+
+    private static AppState? TryRead(string path)
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppState>(File.ReadAllText(FilePath)) ?? new AppState();
+            if (!File.Exists(path)) return null;
+            var state = JsonSerializer.Deserialize<AppState>(File.ReadAllText(path));
+            if (state is null) return null;
+            // A hand-edited or damaged file can say "null" where a value is required.
+            state.History ??= new();
+            state.ArchOverride ??= "auto";
+            state.AccentColor ??= "orange";
+            return state;
         }
-        catch { /* corrupt file -> treat as first run */ }
-        return new AppState();
+        catch { return null; }
     }
 
     public static void Save(AppState state)
@@ -32,6 +40,7 @@ public static class StateStore
             // Write-then-swap so a crash mid-write can't leave a half-written state.json.
             var tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(state, Json));
+            if (TryRead(FilePath) is not null) File.Copy(FilePath, FilePath + ".bak", overwrite: true);
             File.Move(tmp, FilePath, overwrite: true);
         }
         catch { /* non-fatal */ }

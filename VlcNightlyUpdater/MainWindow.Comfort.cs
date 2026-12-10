@@ -34,7 +34,7 @@ public sealed partial class MainWindow
             CloseButtonText = Strings.Cancel,
             DefaultButton = ContentDialogButton.Close
         };
-        if (await ask.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await ShowDialogAsync(ask) != ContentDialogResult.Primary) return;
 
         var d = new AppState();
         _state.AutoUpdate = d.AutoUpdate;
@@ -48,10 +48,13 @@ public sealed partial class MainWindow
         _state.ArchOverride = d.ArchOverride;
         _state.AccentColor = d.AccentColor;
         _state.ShowWhatsNew = d.ShowWhatsNew;
+        _state.HighlightChanges = d.HighlightChanges;
+        _state.RemoveVlcShortcut = d.RemoveVlcShortcut;
         _state.AutoUpdatePausedUntil = d.AutoUpdatePausedUntil;
         StateStore.Save(_state);
 
         Settings.Load(_state);
+        RefreshHighlight();
         ApplyAccent();
         ApplyAlwaysOnTop();
         ApplyCheckInterval();
