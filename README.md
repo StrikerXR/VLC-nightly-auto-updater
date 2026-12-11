@@ -177,4 +177,3 @@ afterwards, which is what self-update does).
 | Ctrl+L | Launch VLC |
 
 Click a build tile to copy its name. Right-click a commit to copy its ID, title or link.
-https://gist.github.com/StrikerXR/3b9d69aa15272e0164a7e6ca80f28965
