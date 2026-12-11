@@ -1,8 +1,8 @@
 name: Build & Release
 
-# Manual only: Actions > Build & Release > Run workflow.
-# The default is a test build, which publishes nothing. Publishing needs the version typed in as confirmation.
-run-name: "${{ inputs.mode }}${{ inputs.confirm != '' && format(' (v{0})', inputs.confirm) || '' }}"
+# Manual only: Actions > Build & Release > Run workflow. Just press the green button:
+# the default publishes a release of the version in VERSION (x64 only). ARM64 is built only if you tick it.
+run-name: "${{ inputs.mode }}"
 
 on:
   workflow_dispatch:
@@ -11,21 +11,17 @@ on:
         description: "What should this run do?"
         type: choice
         required: true
-        default: "Test build (publishes nothing)"
+        default: "Publish a release"
         options:
-          - "Test build (publishes nothing)"
           - "Publish a release"
           - "Publish a pre-release (the self-updater skips it by default)"
           - "Draft release (review it before it goes live)"
           - "Draft pre-release"
-      confirm:
-        description: "Publishing? Type the version to confirm (like 8.0.0). Test build: leave empty."
-        type: string
-        default: ""
+          - "Test build (publishes nothing)"
       arm64:
-        description: "Also build the ARM64 installer? (it never blocks x64)"
+        description: "Also build the ARM64 installer? Leave off unless you need it."
         type: boolean
-        default: true
+        default: false
       notes:
         description: "Anything extra to say in the release notes? (optional)"
         type: string
@@ -64,13 +60,12 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
       draft: ${{ steps.v.outputs.draft }}
     steps:
-      - uses: actions/checkout@main
+      - uses: actions/checkout@v7
 
       - id: v
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode }}
-          CONFIRM: ${{ inputs.confirm }}
           WANT_ARM64: ${{ inputs.arm64 }}
         run: |
           set -euo pipefail
@@ -90,16 +85,6 @@ jobs:
             "Draft pre-release")       PRERELEASE=true; DRAFT=true ;;
             *) echo "::error::Unknown choice '$MODE'"; exit 1 ;;
           esac
-
-          # Publishing needs the version typed in. Checked first, so a mistake costs seconds, not a whole build.
-          if [[ "$WANT_RELEASE" == "true" ]]; then
-            typed=$(tr -d '[:space:]' <<< "$CONFIRM")
-            typed=${typed#v}
-            if [[ "$typed" != "$ver" ]]; then
-              echo "::error title=Not confirmed::To publish, run again and type $ver in the confirm box (got '$typed'). Nothing was built or published."
-              exit 1
-            fi
-          fi
 
           # Compare against the newest published release (none yet is fine).
           # No release yet is fine: gh exits non-zero with an empty stdout, and anything that isn't a plain version is ignored.
@@ -136,7 +121,7 @@ jobs:
             fi
           fi
 
-          # Build matrix: x64 is required, ARM64 is best-effort and can be switched off.
+          # Build matrix: x64 is required, ARM64 only when asked for (and then best-effort).
           if [[ "$WANT_ARM64" == "true" ]]; then
             matrix='{"include":[{"arch":"x64","platform":"x64","experimental":false},{"arch":"arm64","platform":"ARM64","experimental":true}]}'
           else
@@ -167,7 +152,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------------------------
-  # Windows 10 (1809+) and Windows 11, 64-bit and ARM64. ARM64 is best-effort: if it fails,
+  # Windows 11, 64-bit. ARM64 is built only when asked for, and is best-effort: if it fails,
   # x64 still releases.
   # ---------------------------------------------------------------------------------------------
   build:
@@ -184,14 +169,14 @@ jobs:
       APP_VERSION: ${{ needs.version.outputs.app }}
       RELEASE: ${{ needs.version.outputs.release }}
     steps:
-      - uses: actions/checkout@main
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@main
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
       - name: Cache NuGet packages
-        uses: actions/cache@main
+        uses: actions/cache@v6
         with:
           path: ~\.nuget\packages
           key: nuget-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('**/*.csproj') }}
@@ -306,7 +291,7 @@ jobs:
           Write-Host "Uninstall left no trace"
 
       # GitHub wraps artifacts in a .zip, so each downloads as a zip containing ONLY that setup .exe
-      - uses: actions/upload-artifact@main
+      - uses: actions/upload-artifact@v7
         with:
           name: VlcNightlyUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}
           path: dist/VlcNightlyUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}.exe
@@ -339,8 +324,6 @@ jobs:
     permissions:
       contents: write        # create the GitHub Release (POST /releases)
       actions: read          # download the build artifacts in this job
-      id-token: write        # build provenance attestation
-      attestations: write
       # Everything not listed above is "none" once a job sets `permissions`.
     env:
       APP_VERSION: ${{ needs.version.outputs.app }}
@@ -353,7 +336,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       # The release notes are CHANGELOG.md, so this job needs the repository too.
-      - uses: actions/checkout@main
+      - uses: actions/checkout@v7
 
       - name: Collect installers
         run: |
@@ -374,14 +357,6 @@ jobs:
           sha256sum VlcNightlyUpdater-Setup-*.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      # Signed build provenance (public repos). Never blocks a release.
-      - name: Attest build provenance
-        if: ${{ github.event.repository.private == false }}
-        continue-on-error: true
-        uses: actions/attest@main
-        with:
-          subject-path: dist/VlcNightlyUpdater-Setup-*.exe
-
       - name: Write release notes
         env:
           EXTRA_NOTES: ${{ inputs.notes }}
@@ -396,16 +371,14 @@ jobs:
             echo "<!-- end-changelog -->"
             echo ""
             echo "### Install"
-            echo "Run the setup that matches your PC. Already have the updater? It will offer this update itself."
+            echo "Run the setup. Already have the updater? It will offer this update itself."
             echo ""
             echo "| Your PC | Download |"
             echo "|---|---|"
-            echo "| Windows 10 (1809+) or 11, 64-bit (Intel / AMD) | \`VlcNightlyUpdater-Setup-$APP_VERSION-x64.exe\` |"
+            echo "| Windows 11, 64-bit (Intel / AMD) | \`VlcNightlyUpdater-Setup-$APP_VERSION-x64.exe\` |"
             if [[ -f "dist/VlcNightlyUpdater-Setup-$APP_VERSION-arm64.exe" ]]; then
-              echo "| Windows 11 / 10 on ARM64 | \`VlcNightlyUpdater-Setup-$APP_VERSION-arm64.exe\` |"
+              echo "| Windows 11 on ARM64 | \`VlcNightlyUpdater-Setup-$APP_VERSION-arm64.exe\` |"
             fi
-            echo ""
-            echo "Verify a download: \`sha256sum -c SHA256SUMS.txt\` (Linux/macOS) or \`Get-FileHash <file>\` (PowerShell) and compare with \`SHA256SUMS.txt\`."
             echo ""
             echo "### What's changed"
           } > notes.md
