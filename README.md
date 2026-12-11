@@ -1,173 +1,90 @@
 # VLC Updater
 
-Small WinUI 3 app for **Windows 10 (1809 and newer) and Windows 11**, built for **64-bit and ARM64** only. Open it and it
-checks VideoLAN's nightly channel for your CPU type; if there's a newer build than the one it last recorded, it
-downloads the `.exe`, verifies SHA512, and installs it silently (`/S`) over your existing VLC. `%APPDATA%\vlc` is
-never touched (no uninstall step).
+A small WinUI 3 app for **Windows 11** (64-bit) that keeps VLC's nightly build current. Open it and it checks VideoLAN's
+nightly channel; if there is a newer build than the one it last recorded, it downloads the `.exe`, verifies its SHA512 and
+installs it silently over your existing VLC. `%APPDATA%\vlc` is never touched.
 
-**Nothing runs in the background by default**: no startup entry, no services, no scheduled tasks. There is one
-optional exception, described under "Background update checks", and it is off until you turn it on.
+This is a personal tool for one or two PCs. Nothing runs in the background unless you turn on the one optional exception
+(see "Background update checks").
 
-## For contributors and AI agents
-Start with [AGENTS.md](AGENTS.md): hard rules, a "change X → edit file Y" map, structure rules and the design language.
-The UI is split into small views in `VlcNightlyUpdater/Views/`, flows in `MainWindow.*.cs`, and all URLs/text/colors/icons
-each live in one file (`Config/`, `Theme/`). `python tools/make_icons.py` regenerates the app icons.
+For anyone changing the code (people or AI agents): start with [AGENTS.md](AGENTS.md). It has the rules, a "change X, edit
+file Y" map and the design language.
 
-## Features
-- **Background checks you can steer** (new in 6.1.0): pick how often Windows looks (1, 3, 6, 12 or 24 hours). Settings shows
-  when the last check ran and what it found, and *Run a check now* does one on the spot
-- **Remind me later** (new in 6.1.0): a third button on the notification; it stays quiet for a day. Nothing is shown
-  between 23:00 and 07:00 either, and a new nightly plus a new updater version arrive as one notification
-- **A real update banner** (new in 6.1.0): a newer updater version shows its size, release date and notes, with
-  *Update and restart* or *Later*. The background check can fetch and verify the setup ahead of time, so the install
-  starts straight away
-- **Pause automatic installs** (new in 6.0.0): Settings holds automatic installs for 1, 7 or 30 days. *Update now* still installs
-- **Activity log** (new in 6.0.0): the Builds tab lists recent checks, installs and problems, and keeps them after you close the window. *Clear activity* empties it
-- **Undo last update** (new in 5.1): one button goes back to the build you had before, from the cached installer (works offline)
-  or by downloading it again. The build you backed out of is skipped. Same CPU type only
-- **Install when VLC closes** (new in 5.1): if VLC is open, choose *Wait until VLC closes* (or turn on *Wait for VLC instead of
-  closing it*). Nothing is closed for you; VLC isn't reopened afterwards unless *Open VLC after updating* is on
-- **First-run question** (new in 5.1): *Is this the latest nightly?* Yes keeps it; No installs the newest; *I don't know* shows where to find VLC's build date, with *Skip this* to install the newest
-- **Notification buttons** (new in 5.1): *Update now* and *Skip this build* on the new-nightly notification (see "Background update checks")
-- **Changes filter** (new in 5.1): search the commits and optionally hide merges and translations
-- **Copy diagnostics** (new in 5.1): Settings puts a short report on the clipboard for bug reports
-- **Installers to keep** (new in 5.1): 2, 3 (default), 5 or 10 cached installers
-- **Release-notes dialog** (since 5.0): a new updater version shows its full notes first, then *Update and restart* or
-  *Later*; after an update the notes show once more. The same text is the top of the GitHub release (from `CHANGELOG.md`).
-  Updates from 5.0.0 onward show it; older versions don't contain this feature
-- **Portable version** (since 5.0): a zip, no installer. See "Portable" below
-- **Skip this build**: don't install a broken nightly; the updater waits for the next one
-- **Recent installs**: the Builds tab lists your last installs with dates; **F5** checks again
-- **Commits since your build**: the Changes tab lists the VLC commits between your build and the latest, loads by itself, and a
-  *Behind* tile shows how many commits you're missing. The list is grouped by area (the part of each commit title before the colon)
-- **Pre-releases for the updater** (Settings > Include pre-releases): checks GitHub's release list and takes whichever updater
-  version is newest, pre-release or not
-- **Simple settings**: update automatically, open VLC afterwards, wait for VLC instead of closing it, installers to keep, keep the updater current, include pre-releases, notifications, copy diagnostics.
-  VLC is always reopened if it was running; the build picker shows only on ARM64 PCs
-- **Auto-update on open** (or switch to a manual "Update now" button)
-- **Updates itself** from this repo's GitHub Releases (see below)
-- **Optional background update checks** (off by default): a notification when a new nightly is out
-- **Windows 10 and 11**: Mica on Windows 11, an acrylic/plain backdrop on Windows 10, same app everywhere. Copy diagnostics names your Windows version, such as Windows 11 26H2
-- **Santa hat in December**: the window/taskbar icon gets a Christmas version for the month of December
-- **64-bit and ARM64**: the updater is built for both, and it manages whichever VLC you have (32-bit VLC is not supported)
-- **Resilient downloads**: resumes after a dropped connection or a stall (HTTP Range), retries with backoff,
-  shows speed and time left, has a Cancel button, and a half-finished download resumes next time
-- **What's new**: lists the VLC commits between your build and the latest, and what your last update brought
-  (from code.videolan.org; click a commit to open it)
-- **Smarter install flow**: downloads while VLC keeps running, closes VLC only right before installing
-  (gently, force-close only if you agree) or waits until you close it, reopens it afterwards (not after a wait), retries a failed install once, checks free disk
-  space, and confirms vlc.exe really landed as the right architecture
-- **Offline rollback**: the last few verified installers are cached (3 by default, 2/3/5/10 in Settings); cached builds are marked in the picker.
-  The installers of the current and the previous build are never cleaned up, so Undo works offline
-- First run with VLC installed: asks *Is this the latest nightly?* (Yes records it; No / I don't know install the newest)
-- Installed / latest build tiles with readable dates and CPU type
-- Builds tab: install any of the 15 most recent builds (rollback or reinstall)
-- Optional: launch VLC after updating
-- One-click button to open the VLC settings folder
+## What it does
+- **Checks and installs** the newest nightly on open (or shows an *Update now* button if you turn automatic installs off).
+  Installs are downloaded while VLC keeps running; VLC is closed only right before installing, or the updater waits for you
+  to close it.
+- **Resilient downloads:** resumes after a dropped connection or a stall, retries with backoff, shows speed and time left.
+- **Changes tab:** the VLC commits between your build and the newest, grouped by area, with a filter. A *Behind* tile counts them.
+- **Builds tab:** install any of the 15 newest builds, undo the last update (works offline from the cache), skip a broken
+  nightly, and see recent installs and activity. 2, 3, 5 or 10 installers are cached; the current and previous build are never removed.
+- **First run:** asks *Is this the latest nightly?* and shows where VLC keeps its build date if you don't know.
+- **Changed digits:** build numbers show red for what goes and green for what comes in. Settings can turn it off.
+- **Pause automatic installs** for 1, 7 or 30 days. **Keep on top**, check interval, accent color, and a *Reset settings* link.
+- **Administrator tools** (start with *Run as administrator*): rebuild VLC's plugin cache, remove its desktop shortcut after updates.
+- **Self-update** from this repo's GitHub Releases (see below).
+- **Santa hat** icon in December.
 
-State + options: `%LOCALAPPDATA%\VlcNightlyUpdater\state.json` (portable: the `Data` folder next to the exe). Cached installers: `...\VlcNightlyUpdater\cache\<arch>`.
+The window is flat OLED black and the app is always dark. State is in `%LOCALAPPDATA%\VlcNightlyUpdater\state.json`;
+cached installers are in `...\cache\x64`.
 
-## Portable
-Each release also ships `VlcNightlyUpdater-Portable-X.Y.Z-<arch>.zip`. Unzip it anywhere and run `VlcNightlyUpdater.exe`.
-A file named `portable.flag` next to the exe is what makes a copy portable: everything it saves (settings, cached installers)
-goes to a `Data` folder beside the exe, so deleting the folder removes every trace. A portable copy never installs itself over
-anything, never creates the background task or registry keys, and when a new version exists it shows the release notes and
-opens the download page. It still updates VLC itself exactly like the installed copy. Delete `portable.flag` to turn it into a normal copy.
+## Private repository: the GitHub token
+The repo is private, and GitHub shows a private repo's releases only to someone who is signed in. So the updater needs a
+read-only token to update **itself** (updating VLC needs nothing).
 
-## Background update checks (optional, off by default)
-Settings > "Check for new nightlies in the background". It only works in the installed copy.
+1. GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
+2. Repository access: **Only select repositories**, pick this one. Permissions: **Contents: Read-only** (nothing else).
+   Choose a long expiry; when it runs out the updater tells you.
+3. Save the token as the only line of `%LOCALAPPDATA%\VlcNightlyUpdater\github-token.txt` on each PC.
 
-- **Off (default):** nothing is registered with Windows and nothing runs. Each time the app opens with the option off,
-  it also deletes any leftover task/keys, so the switch is always the source of truth.
-- **On:** the app creates one per-user scheduled task (`VlcNightlyUpdater Background Check`, no admin needed) that
-  starts `VlcNightlyUpdater.exe --background-check` at sign-in and then every 1, 3, 6, 12 or 24 hours — whatever you
-  picked. Each run is spread a few minutes so every PC doesn't ask VideoLAN at the same second. That run has no window:
-  it asks VideoLAN for the newest nightly for your CPU type, shows a Windows notification if it is newer than your
-  installed build (once per build), and exits. It **never installs anything**; click the notification to open the app.
-  When automatic installs are on it also pre-downloads the verified installer, so *Update now* is instant.
-- **Only when it makes sense:** nothing is shown between 23:00 and 07:00 (the next check after that tells you), while
-  *Pause automatic installs* is running, while a *Remind me later* is pending, or for a build you skipped. A new nightly
-  and a new updater version arrive as a single notification. **Run a check now** in Settings does the same check on the
-  spot, without a notification, and the card shows when the last one ran and what it found.
-- **It repairs itself:** if you change the interval, or the app moves or is updated, the task is rebuilt on the next
-  start, so it always runs the updater you actually have.
-- **Registry:** two small per-user keys so Windows can show the notification and open the app when you click it
-  (`HKCU\Software\Classes\AppUserModelId\StrikerXR.VlcNightlyUpdater` and `HKCU\Software\Classes\vlcnightlyupdater`).
-- **Notification buttons:** the nightly notification has *Update now* (opens the app and starts the install; it still asks
-  before closing VLC and never switches CPU type without asking), *Skip this build* (recorded without opening a window,
-  then a small confirmation notification) and *Remind me later* (a day of quiet). They start the exe with
-  `vlcnightlyupdater:update`, `vlcnightlyupdater:skip?build=<folder>` and `vlcnightlyupdater:snooze?build=<folder>`.
-  If the app is already open, a button only brings it to the front. Skipped builds are never notified about.
-- Turning it off, or uninstalling, removes the task and those keys.
-
-## Architectures
-VLC publishes a separate nightly channel per CPU type, and the updater picks the right one:
-
-| VLC build | Channel (`https://artifacts.videolan.org/vlc/...`) |
-|-----------|-----------------------------------------------------|
-| 64-bit    | `nightly-win64/` |
-| ARM64     | `nightly-win64-arm-llvm/` |
-
-"Auto" (the default) matches whatever VLC you already have, detected from `vlc.exe` itself. Otherwise it uses
-your Windows CPU type. On ARM64 PCs you can pick a different build in Settings; switching architecture always asks first, even
-with auto-update on. The 4.0 nightly folder comes first in `Channels` (`Config/AppConfig.cs`); later entries are fallbacks if VideoLAN renames it. Edit that list if channels change.
-
-The updater itself ships as two setups (`-x64`, `-arm64`). 64-bit is primary; the ARM64 build is best-effort, and
-if it fails in CI the release goes out with x64 only.
+The token is only ever sent to `api.github.com`. Without the file, a private repo looks empty to the updater and it says so
+in a notice. **Order matters when switching:** publish 8.1.0 while the repo is still public, let your PCs update to it, add the
+token file, then make the repo private. Versions before 8.1.0 cannot use a token.
 
 ## Self-update
-On open, the app asks `https://api.github.com/repos/StrikerXR/VLC-nightly-auto-updater/releases/latest`. If the tag
-is newer than the running version, it downloads the setup that matches **its own** CPU type, checks it against the
-release's `SHA256SUMS.txt`, runs it silently, and reopens itself. If the checksum file is missing, nothing is
-installed. It only self-updates the installed copy (never a build-folder, portable or debugger run), and a failed self-update
-never blocks the VLC update. Turn it off in Settings ("Keep this updater up to date"), and you get
-an "Update now" banner instead.
+On open, the installed copy asks GitHub for the latest release. If it is newer, the updater downloads the setup for its own
+CPU type, checks it against the release's `SHA256SUMS.txt` (no checksum, no install), runs it silently and reopens itself.
+A failed self-update never blocks the VLC update. Turn it off in Settings and you get an *Update and restart* banner instead.
+*Later* means "not this version again"; a verified setup is kept for a few days so a second attempt needs no download.
+A build-folder or debugger run never replaces the installed app. *Include pre-releases* takes whichever version is newest.
 
-A newer version shows a banner with its size, release date, *What's new* and *Later*; **Later** means "not this
-version again", and the next newer one asks properly. A downloaded and verified setup is kept for a few days, so a
-second attempt (or the background check's own pre-download) starts the installer without downloading anything again.
-If GitHub's hourly rate limit is reached, the banner says when it will answer again.
+## Background update checks (optional, off by default)
+Settings > *Check for new nightlies in the background* (installed copy only). It creates one per-user scheduled task
+(`VlcNightlyUpdater Background Check`, no admin) that runs `VlcNightlyUpdater.exe --background-check` at sign-in and every
+1, 3, 6, 12 or 24 hours. A run has no window: it looks for a newer nightly (and updater), shows one Windows notification
+if there is one, and exits. It never installs anything. Notifications have *Update now*, *Skip this build* and *Remind me
+later* buttons, and stay quiet from 23:00 to 07:00, while installs are paused, and for skipped builds. Turning it off or
+uninstalling removes the task and the two small per-user registry keys it uses.
 
-Updating from 1.x: 1.x can't self-update, so install a 2.0 setup once by hand. It upgrades the old install in place.
+## Architecture
+64-bit VLC comes from `https://artifacts.videolan.org/vlc/nightly-win64/` (with `nightly-win64-llvm/` as a fallback). The channel
+list is in `Config/AppConfig.cs`. ARM64 support still exists in the code but nothing builds it unless you ask (see below).
 
-## Versioning (one version for everything)
-`VERSION` holds the full version (currently `7.0.0`) and that exact number is used for the app, the installers, the
-exe names (`VlcNightlyUpdater-Setup-6.1.0-x64.exe`), the git tag (`v6.1.0`) and the GitHub Release. An installed
-`6.0.x` sees `6.1.0` as newer and updates itself. To ship the next version, edit `VERSION` (e.g. `6.1.1`) and run
-the workflow. Re-running the workflow for the same version just replaces that release's files.
+## Versioning and releases
+`VERSION` holds the one version used for the app, the setup name (`VlcNightlyUpdater-Setup-8.1.0-x64.exe`), the git tag
+(`v8.1.0`) and the GitHub Release. To ship: edit `VERSION`, overwrite `CHANGELOG.md` with that version's notes (first line
+`# What's new in X.Y.Z`), then run **Actions > Build & Release > Run workflow**. Nothing else needs touching:
 
-## Releases / CI
-`.github/workflows/build.yml` does three things:
-
-- **It only runs when you start it** (Actions > Build & Release > Run workflow); pushes and PRs don't trigger it. Options:
-  publish or dry run, include ARM64, pre-release, draft, and extra release notes. A dry run (untick "release") builds both CPU
-  types and smoke-tests the x64 installer (install, reinstall over the top, uninstall, confirm nothing is left behind) and
-  publishes nothing.
-- **Safety checks along the way**: `VERSION` must be `MAJOR.MINOR.PATCH` and not older than the latest release; the
-  published exe's PE header must match the CPU type being built; the release job refuses to run without the x64 installer
-  (ARM64 stays best-effort); after publishing, the workflow downloads the release and checks every file against
-  `SHA256SUMS.txt`, the same way the in-app self-updater does.
-
-**Release notes:** `CHANGELOG.md` holds only the notes of the version being released. CI refuses to release without it,
-puts it at the top of the GitHub release, and the app shows it in the "what's new" dialog. It is overwritten for every release.
-
-Other details: installers are built by whatever Inno Setup the runner ships (no pinning), NuGet packages are cached,
-build provenance is attested on public repos, each run writes a summary (versions, sizes, hashes, release link), and
-Dependabot keeps the Actions versions and NuGet packages current (Windows App SDK major/minor bumps stay manual, since
-they can change the minimum Windows version).
+- The default is **Publish a release**, x64 only. No confirmation box. Other choices: pre-release, drafts, and
+  *Test build* (publishes nothing). Tick *ARM64* only if you ever need that installer.
+- Checks along the way: `VERSION` must look like `1.2.3` and not be older than the latest release; the `CHANGELOG.md` heading
+  must match; the published exe's CPU type must match; the x64 installer is smoke-tested (install, reinstall, uninstall);
+  after publishing, the release is downloaded and checked against `SHA256SUMS.txt`.
+- Re-running the same version just replaces that release's files.
+- The actions are pinned to major versions and Dependabot keeps them and the NuGet packages current (Windows App SDK
+  major and minor bumps stay manual). Actions on a private repo use your included minutes; Windows runners count double.
+- If a publish ever fails inside "crossgen", delete the `PublishReadyToRun` line in the csproj (it only speeds up start-up).
 
 ## Installer
-Dark, per-user (no admin), no folder/shortcut questions, Windows 10 1809+ and Windows 11. Running a newer installer over an older
-install says it's an **update** (`5.1.0 to 5.2.2`), replaces the program files cleanly, and keeps your
-settings. **Uninstalling removes everything** and asks nothing: the program files, saved settings and cached
-installers (`%LOCALAPPDATA%\VlcNightlyUpdater`), self-update downloads in `%TEMP%`, the background-check task and
-registry keys, and the Start menu entry. Your VLC settings (`%APPDATA%\vlc`) and VLC itself are never touched.
-The installer writes no setup log, so it leaves no file in `%TEMP%` either. After an install it asks Windows to refresh its icon cache, so the new icon shows at once.
-Silent mode for scripts: `VlcNightlyUpdater-Setup-X.Y.Z-x64.exe /VERYSILENT` (add `/relaunch=1` to reopen the app
-afterwards, which is what self-update does).
+Dark, per-user (no admin), Windows 11. A newer setup over an older install says *update* and keeps your settings.
+**Uninstalling removes everything**, including the saved settings, cache and `github-token.txt` in
+`%LOCALAPPDATA%\VlcNightlyUpdater`, the background task and the registry keys. Your VLC settings and VLC itself are never touched.
+Silent mode: `VlcNightlyUpdater-Setup-X.Y.Z-x64.exe /VERYSILENT` (add `/relaunch=1` to reopen the app afterwards, which is what self-update does).
+
+Portable mode still exists in the code: a `portable.flag` file next to the exe keeps all data in a `Data` folder beside it and
+never installs itself or schedules anything. The workflow no longer builds a portable zip.
 
 ## Keyboard shortcuts
-
 | Keys | Does |
 |------|------|
 | F5 or Ctrl+R | Check again |

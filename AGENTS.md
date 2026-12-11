@@ -1,13 +1,15 @@
 # AGENTS.md — read this first, it is the base for every change
 
-WinUI 3 app (.NET 11, Windows 10 1809+, x64 + ARM64) that keeps VLC's nightly build current.
+WinUI 3 app (.NET 11, Windows 11 only, x64; ARM64 only when asked for) that keeps VLC's nightly build current.
+Personal tool for 1-2 PCs in a private repo: keep it small, stable and quiet. Do not add features nobody asked for.
 This file is deliberately short. Open only the file you need (see the map); never read the whole repo.
 
 ## 1. Hard rules (never break)
-* **Workflows:** do not modify `.github/workflows/` unless explicitly told to. (5.0.0 was told to: portable zip + release notes. 5.1.0 and 5.2.1 did not touch them. 5.2.2 was told to: pin the .NET 11 SDK. 7.0.0 was told to: draw the icons in CI, take the release notes from CHANGELOG.md with the end marker, and check the changelog heading before releasing.)
+* **Workflows:** do not modify `.github/workflows/` unless explicitly told to. (5.0.0 was told to: portable zip + release notes. 5.1.0 and 5.2.1 did not touch them. 5.2.2 was told to: pin the .NET 11 SDK. 7.0.0 was told to: draw the icons in CI, take the release notes from CHANGELOG.md with the end marker, and check the changelog heading before releasing. 8.1.0 was told to: publish by default with no confirm box, build ARM64 only on request, pin the actions to major versions.)
 * **Dependencies:** do not upgrade, downgrade or re-pin existing packages unless told to.
 * **New packages:** look up the exact latest version first. Never guess a version string.
 * **Never touch** `%APPDATA%\vlc` (the user's VLC settings) from code.
+* **The GitHub token** (`github-token.txt`, `Services/GitHubAuth.cs`) is only ever sent to `api.github.com`. Never log it, show it, or send it to VideoLAN or anywhere else.
 * **Launch links are untrusted input.** Anything can open `vlcnightlyupdater:...`. `LaunchIntent` accepts only known actions and a build
   name that looks like `yyyyMMdd-HHmm`; keep it that way, and never let a link do more than the app would do when opened normally.
 * **Undo needs the previous installer.** `AppConfig.CacheKeepChoices` never goes below 2 and `PruneCache` protects the current and
@@ -41,6 +43,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change window look, size, icon choice         | `MainWindow.Chrome.cs`                      |
 | Change VLC channel discovery / download       | `Services/UpdateService.cs`, `Downloader.cs`|
 | Change updater self-update (incl. pre-releases) | `Services/SelfUpdater.cs`                 |
+| Change how the updater talks to the private repo (token) | `Services/GitHubAuth.cs`, `Services/GitHubExceptions.cs`, `AppConfig.GitHubTokenFile` |
 | Change the "updater is ready" banner          | `Views/UpdateBanner.xaml(.cs)`, `MainWindow.SelfUpdate.cs` |
 | Change the background notification            | `Services/BackgroundRun.cs` (what it says), `Services/Toast.cs` (toast XML) |
 | Change the background schedule / task         | `Services/ScheduledTask.cs`, `AppConfig.Background*` |
@@ -55,7 +58,6 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change the red/green changed digits            | `MainWindow.Highlight.cs`, `Config/BuildDiff.cs`, `Views/BuildTiles.xaml.cs` |
 | Change administrator-only tools                | `Services/AdminTools.cs`, `Services/Elevation.cs`, `Views/AdminCard.xaml(.cs)`, `MainWindow.Admin.cs` |
 | Show a dialog                                  | always through `ShowDialogAsync` (`MainWindow.Dialogs.cs`) |
-| Change "Copy diagnostics"                     | `Services/DiagnosticsReport.cs` (text), `MainWindow.Diagnostics.cs` (clipboard), `Views/SettingsPanel.xaml(.cs)` |
 | Change notification buttons / launch links    | `Services/BackgroundRun.cs` (buttons), `Services/LaunchIntent.cs` (links), `App.xaml.cs`, `MainWindow.xaml.cs` |
 | Change the Changes filter                     | `Services/CommitFilter.cs` (rules), `Views/ChangesPanel.xaml(.cs)` |
 | Change the activity log (Builds tab list)     | `Services/ActivityLog.cs` (file + list), `MainWindow.Activity.cs` (what gets logged), `Views/StatusCard.xaml.cs` (`Settled` event), `Views/BuildsPanel.xaml(.cs)` |
@@ -91,7 +93,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 **Color** (all in `Theme/Tokens.xaml`; never hard-code)
 * Brand orange `#FF8800` = the only accent: progress bar, working/download icon, title badge, primary button (system accent button).
 * Phases: working/download = orange, good = green `#6CCB5F`, warn = yellow `#FCE100`, bad = red `#FF6B6B`. The badge behind the icon uses the same color at 20% (`…TintBrush`).
-* Surfaces come from Windows theme resources (`CardBackgroundFillColorDefaultBrush`, etc.) so light/dark and Mica just work. Don't paint backgrounds.
+* The window is flat OLED black (`VnuWindowBackgroundBrush`, set on the root grid) and the app is always dark (`RequestedTheme="Dark"` in `App.xaml`). No Mica: it switches between two blacks when focus changes. Cards and controls still take their fills from Windows theme resources (`CardBackgroundFillColorDefaultBrush`, etc.); don't paint other backgrounds.
 
 **Shape & space**
 * Cards: `VnuCard` (radius 12, 1px card stroke, padding 16; status card 20; tiles 16,12).
@@ -116,7 +118,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 (built in `StatusCard.xaml.cs` from the phase brush, so it follows the accent) and the download percentage on the bar
 row. The updater banner (`Views/UpdateBanner.xaml`) is a card too, not an info bar, and the
 accent picker is a row of swatches. Tiles and settings rows carry a small tinted icon chip (`VnuIconChip`). Settings are
-grouped under `VnuSectionTitle` headings with `VnuDivider` between rows. Backdrop is Mica Alt on Windows 11.
+grouped under `VnuSectionTitle` headings with `VnuDivider` between rows. The window is flat OLED black.
 
 **Icons:** Segoe Fluent Icons glyphs only (`FontIcon`), 14px in buttons, 24px in the status badge. The app icon is generated by `tools/make_icons.py`: a flat Fluent-style orange squircle (soft gradient, no glossy rim, very light shadow), white rounded arrow into a tray, small crescent moon ("nightly") at ≥64px; December swaps in a Santa-hat variant. The script also writes `Assets/app-logo.png` (title bar and dialogs). Keep file names `app.ico` / `app-christmas.ico` / `app-logo.png` (CI, installer and the app reference them).
 

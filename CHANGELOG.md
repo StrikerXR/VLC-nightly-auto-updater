@@ -1,16 +1,14 @@
-# What's new in 8.0.0
+# What's new in 8.1.0
 
 ## New
-- **Version in the title bar.** It sits next to the window title.
-- **Find your build date.** On first start, *I don't know* now shows where VLC keeps its build date. Type it in, or skip to install the newest nightly.
-- **Changed digits.** Build numbers show red for what goes and green for what comes in, before an update and once after it. Settings can turn this off.
-- **Administrator tools.** Start with *Run as administrator* to rebuild VLC's plugin cache or remove its desktop shortcut after updates.
+- **Flat black window.** The window is plain black and looks the same whether it is focused or not. It replaces Mica Alt, which flipped between two different blacks.
+- **Works from a private repository.** Save a read-only GitHub token in `github-token.txt` and the updater keeps updating itself. If GitHub refuses, it now says why.
 
 ## Improved
-- **Shorter diagnostics.** Only the facts that help, plus the settings you changed.
-- **Ready for 2027.** Older entries in lists now show their year.
+- **Windows 11 only.** The Windows 10 code paths are gone, and the app is always dark.
+- **x64 by default.** Releases are 64-bit only unless you ask for ARM64, and the app is precompiled for a quicker start.
+- **Simpler.** Copy diagnostics and the Verified check mark (which read a file from a GitHub gist) are gone.
+- **Cleaner builds.** The six build warnings are fixed.
 
 ## Fixed
-- **Two dialogs at once** could stop an update with an error. They now wait their turn.
-- **Damaged settings file.** The previous save is used instead of starting over.
-- **Unexpected errors** are logged instead of closing the app.
+- **Stable releases.** The build workflow no longer follows the newest, untested version of GitHub's own actions.
