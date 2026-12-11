@@ -9,7 +9,7 @@
       Top to bottom: title bar (drag region) → update banner (only when needed) → status card → tiles →
       tabs → the selected panel → action bar. Window title and size come from AppConfig (MainWindow.Chrome.cs).
     -->
-    <Grid x:Name="Root">
+    <Grid x:Name="Root" Background="{StaticResource VnuWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="50" />
             <RowDefinition Height="*" />

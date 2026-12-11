@@ -15,19 +15,6 @@ public sealed record SelfUpdateInfo(Version Version, string InstallerName, strin
     string Notes = "", string PageUrl = "", string Tag = "", DateTimeOffset? PublishedAt = null, long SizeBytes = 0);
 
 /// <summary>
-/// GitHub is rate-limiting us (60 checks an hour for an anonymous client). <see cref="ResetAt"/> is when it lifts,
-/// so the UI can say "try again after 15:30" instead of a generic failure.
-/// </summary>
-public sealed class RateLimitedException : Exception
-{
-    public DateTimeOffset ResetAt { get; }
-
-    public RateLimitedException(DateTimeOffset resetAt)
-        : base($"GitHub's rate limit is reached until {resetAt.ToLocalTime():t}. Try again then.")
-        => ResetAt = resetAt;
-}
-
-/// <summary>
 /// Updates this app from its own GitHub Releases. Each release carries one setup per CPU type plus a
 /// SHA256SUMS.txt; we pick the one that matches the running build, verify it, then hand over to the installer.
 ///
@@ -67,10 +54,18 @@ public static class SelfUpdater
         var url = allowPreRelease ? $"{Api}?per_page={AppConfig.ReleasesToScan}" : $"{Api}/latest";
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        GitHubAuth.Apply(req);
 
         using var resp = await Net.Http.SendAsync(req, ct).ConfigureAwait(false);
-        if (resp.StatusCode == HttpStatusCode.NotFound) return null; // no releases yet
+        if (resp.StatusCode == HttpStatusCode.NotFound)
+        {
+            // A private repo answers 404 to anyone without a token, so "no releases yet" and "no access" look the same.
+            if (!GitHubAuth.HasToken) throw new GitHubAccessException(Strings.SelfNeedsToken);
+            return null;
+        }
         if (IsRateLimited(resp)) throw new RateLimitedException(ResetAt(resp));
+        if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            throw new GitHubAccessException(Strings.SelfTokenRejected);
         resp.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
@@ -140,10 +135,13 @@ public static class SelfUpdater
         var arch = ArchInfo.ProcessArch.Key();
         string? exeName = null, exeUrl = null, sumsUrl = null;
         long size = 0;
+        // With a token the files come through the API link; the plain download link only works for a public repo.
+        var link = GitHubAuth.HasToken ? "url" : "browser_download_url";
         foreach (var a in release.GetProperty("assets").EnumerateArray())
         {
             var name = a.GetProperty("name").GetString() ?? "";
-            var url = a.GetProperty("browser_download_url").GetString();
+            var url = Text(a, link);
+            if (url.Length == 0) continue;
             if (name.StartsWith(AppConfig.UpdaterAssetPrefix, StringComparison.OrdinalIgnoreCase) &&
                 name.EndsWith($"-{arch}.exe", StringComparison.OrdinalIgnoreCase))
                 (exeName, exeUrl, size) = (name, url, Number(a, "size"));
@@ -153,7 +151,11 @@ public static class SelfUpdater
         if (exeName is null || exeUrl is null || sumsUrl is null) return null;
 
         // No checksum, no automatic install.
-        var sums = await Net.Http.GetStringAsync(sumsUrl, ct).ConfigureAwait(false);
+        using var sumsReq = new HttpRequestMessage(HttpMethod.Get, sumsUrl);
+        GitHubAuth.ApplyDownload(sumsReq);
+        using var sumsResp = await Net.Http.SendAsync(sumsReq, ct).ConfigureAwait(false);
+        sumsResp.EnsureSuccessStatusCode();
+        var sums = await sumsResp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         var line = sums.Split('\n').FirstOrDefault(l => l.Contains(exeName));
         var sha = line?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
         return string.IsNullOrEmpty(sha)
@@ -193,7 +195,7 @@ public static class SelfUpdater
         }
 
         var path = Path.Combine(TempDir, info.InstallerName);
-        await Downloader.DownloadAsync(info.InstallerUrl, path, progress, ct).ConfigureAwait(false);
+        await Downloader.DownloadAsync(info.InstallerUrl, path, progress, ct, GitHubAuth.ApplyDownload).ConfigureAwait(false);
 
         await using var fs = File.OpenRead(path);
         var actual = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct).ConfigureAwait(false));

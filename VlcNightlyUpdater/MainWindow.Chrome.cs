@@ -2,13 +2,12 @@ using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
 
 namespace VlcNightlyUpdater;
 
-/// <summary>Window look and size: title bar, Mica Alt/acrylic backdrop, icon and logo, start size. Sizes live in AppConfig.</summary>
+/// <summary>Window look and size: title bar, OLED black background, icon and logo, start size. Sizes live in AppConfig.</summary>
 public sealed partial class MainWindow
 {
     [DllImport("user32.dll")]
@@ -27,9 +26,14 @@ public sealed partial class MainWindow
             var tb = AppWindow.TitleBar;
             tb.ButtonBackgroundColor = Colors.Transparent;
             tb.ButtonInactiveBackgroundColor = Colors.Transparent;
+            // Dark app on a black window: say so explicitly, whatever light or dark mode Windows itself is in.
+            tb.ButtonForegroundColor = TokenColor("VnuCaptionForegroundColor");
+            tb.ButtonHoverForegroundColor = TokenColor("VnuCaptionForegroundColor");
+            tb.ButtonPressedForegroundColor = TokenColor("VnuCaptionForegroundColor");
+            tb.ButtonInactiveForegroundColor = TokenColor("VnuCaptionInactiveForegroundColor");
+            tb.ButtonHoverBackgroundColor = TokenColor("VnuCaptionHoverColor");
+            tb.ButtonPressedBackgroundColor = TokenColor("VnuCaptionPressedColor");
         }
-
-        SetBackdrop();
 
         if (AppWindow.Presenter is OverlappedPresenter p) p.IsMaximizable = false; // resizable, but no maximize
 
@@ -57,21 +61,5 @@ public sealed partial class MainWindow
         AppWindow.Move(new PointInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2));
     }
 
-    /// <summary>Mica on Windows 11, acrylic where Mica isn't available (Windows 10), plain themed background otherwise.</summary>
-    private void SetBackdrop()
-    {
-        try
-        {
-            if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
-                SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
-            else if (Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported())
-                SystemBackdrop = new DesktopAcrylicBackdrop();
-            else
-                PlainBackground();
-        }
-        catch { PlainBackground(); }
-    }
-
-    private void PlainBackground() =>
-        Root.Background = (Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"];
+    private static Windows.UI.Color TokenColor(string key) => (Windows.UI.Color)Application.Current.Resources[key];
 }

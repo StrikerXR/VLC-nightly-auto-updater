@@ -15,14 +15,12 @@ public sealed partial class SettingsPanel : UserControl
 {
     private AppState _state = new();
     private bool _loading;
-    private readonly string _diagnosticsLabel;
     private readonly List<Button> _accentButtons = new();
     private readonly Dictionary<string, Border> _accentRings = new(StringComparer.OrdinalIgnoreCase);
 
     public event EventHandler? RecheckRequested;
     public event EventHandler<string>? AccentChanged;
     public event EventHandler? WhatsNewRequested;
-    public event EventHandler? DiagnosticsRequested;
     /// <summary>The "installers to keep" choice changed: the cache should be trimmed now.</summary>
     public event EventHandler? CacheKeepChanged;
     /// <summary>The "keep on top" switch was flipped by the user.</summary>
@@ -49,7 +47,6 @@ public sealed partial class SettingsPanel : UserControl
         AutoRow.Toggled += (_, _) => Save(s => s.AutoUpdate = AutoRow.IsOn);
         LaunchRow.Toggled += (_, _) => Save(s => s.LaunchAfterUpdate = LaunchRow.IsOn);
         WaitRow.Toggled += (_, _) => Save(s => s.WaitForVlc = WaitRow.IsOn);
-        _diagnosticsLabel = DiagnosticsLink.Content?.ToString() ?? "";
         SelfRow.Toggled += (_, _) => Save(s => s.AutoUpdateSelf = SelfRow.IsOn);
         WhatsNewRow.Toggled += (_, _) => Save(s => s.ShowWhatsNew = WhatsNewRow.IsOn);
         PreRow.Toggled += (_, _) =>
@@ -141,16 +138,6 @@ public sealed partial class SettingsPanel : UserControl
     }
 
     private void WhatsNewLink_Click(object sender, RoutedEventArgs e) => WhatsNewRequested?.Invoke(this, EventArgs.Empty);
-    private void DiagnosticsLink_Click(object sender, RoutedEventArgs e) => DiagnosticsRequested?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>Shows "Copied" (or "Couldn't copy") on the diagnostics link for a moment, then puts the label back.</summary>
-    public async Task ShowDiagnosticsResultAsync(bool ok)
-    {
-        DiagnosticsLink.Content = ok ? Strings.DiagnosticsCopied : Strings.DiagnosticsFailed;
-        await Task.Delay(2500);
-        DiagnosticsLink.Content = _diagnosticsLabel;
-    }
-
     private void Save(Action<AppState> change)
     {
         if (_loading) return;

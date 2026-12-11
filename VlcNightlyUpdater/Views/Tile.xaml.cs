@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -16,12 +15,7 @@ public sealed partial class Tile : UserControl
         InitializeComponent();
         Tapped += Tile_Tapped;
         ToolTipService.SetToolTip(this, Strings.ClickToCopy);
-        ToolTipService.SetToolTip(VerifiedIcon, Strings.Verified);
-        AutomationProperties.SetName(VerifiedIcon, Strings.Verified);
     }
-
-    /// <summary>A small green check after the value; its tooltip says "Verified". Off by default.</summary>
-    public bool Verified { set => VerifiedIcon.Visibility = value ? Visibility.Visible : Visibility.Collapsed; }
 
     /// <summary>Small caps label above the value. Set from XAML: &lt;v:Tile Label="INSTALLED" /&gt;.</summary>
     public string Label { get => LabelText.Text; set => LabelText.Text = value; }

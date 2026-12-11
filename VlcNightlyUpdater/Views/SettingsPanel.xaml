@@ -116,8 +116,6 @@
                 <TextBlock x:Name="ModeText" Style="{StaticResource VnuLabel}" TextWrapping="Wrap" Margin="4,0,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <HyperlinkButton x:Name="WhatsNewLink" Content="What's new in this version" Click="WhatsNewLink_Click" />
-                    <HyperlinkButton x:Name="DiagnosticsLink" Content="Copy diagnostics" Click="DiagnosticsLink_Click"
-                                     ToolTipService.ToolTip="Copies version, build and settings info to paste into a bug report" />
                     <HyperlinkButton x:Name="RepoLink" Content="GitHub" />
                     <HyperlinkButton x:Name="ReleasesLink" Content="Releases" />
                 </StackPanel>

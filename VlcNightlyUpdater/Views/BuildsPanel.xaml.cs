@@ -9,7 +9,7 @@ public sealed partial class BuildsPanel : UserControl
 {
     private sealed record BuildItem(string Folder, string Label);
 
-    private IReadOnlyList<string> _folders = [];
+    private IReadOnlyList<string> _folders = Array.Empty<string>();
     private VlcArch _target = ArchInfo.Native;
     private bool _busy;
     private bool _hasActivity;

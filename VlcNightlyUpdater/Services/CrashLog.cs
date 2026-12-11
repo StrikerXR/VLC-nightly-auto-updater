@@ -1,4 +1,4 @@
-/// <summary>crash.log next to state.json: one line per unexpected error, so diagnostics can show the last one.</summary>
+/// <summary>crash.log next to state.json: one line per unexpected error (kept under 64 KB).</summary>
 namespace VlcNightlyUpdater.Services;
 
 public static class CrashLog
@@ -16,11 +16,5 @@ public static class CrashLog
             File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm} {ex.GetType().Name}: {message}{Environment.NewLine}");
         }
         catch { /* logging must never throw */ }
-    }
-
-    public static string? Last()
-    {
-        try { return File.Exists(FilePath) ? File.ReadLines(FilePath).LastOrDefault() : null; }
-        catch { return null; }
     }
 }

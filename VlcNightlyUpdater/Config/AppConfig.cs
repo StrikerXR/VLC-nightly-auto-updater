@@ -17,7 +17,7 @@ public static class AppConfig
     // ---- window (in DIPs; shrunk automatically on small screens) ----
     public const int WindowWidth = 680;
     public const int WindowHeight = 800;
-    public const int MinWindowsBuild = 17763; // Windows 10 1809
+    public const int MinWindowsBuild = 22000; // Windows 11 (any version)
 
     // ---- VLC nightly channels (edit here if VideoLAN renames one) ----
     // VLC 4.0 nightly builds, one folder per CPU type. The first folder that lists builds wins; later ones are
@@ -39,12 +39,9 @@ public static class AppConfig
     // ---- updating this updater (GitHub Releases) ----
     public const string UpdaterAssetPrefix = "VlcNightlyUpdater-Setup-";
     public const string ChecksumFile = "SHA256SUMS.txt";
+    public const string GitHubTokenFile = "github-token.txt"; // read-only token for the private repo (see Services/GitHubAuth.cs)
     public const int ReleasesToScan = 15; // used when pre-releases are allowed
     public const int HistoryKeep = 20;    // installs remembered for the Builds tab
-
-    // ---- verified build (one build name like 20261209-0438 in a plain text file; a green check shows on a match) ----
-    public const string VerifiedBuildUrl = "https://gist.githubusercontent.com/StrikerXR/3b9d69aa15272e0164a7e6ca80f28965/raw/vlc.txt";
-    public static readonly TimeSpan VerifiedBuildTimeout = TimeSpan.FromSeconds(10);
 
     // ---- downloads and cache ----
     public static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(60);

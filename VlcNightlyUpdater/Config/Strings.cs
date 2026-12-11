@@ -14,8 +14,8 @@ public static class Strings
     public const string Close = "Close";
 
     // ---- check flow ----
-    public const string OsTooOld = "Windows 10 (version 1809) or newer required";
-    public const string OsTooOldDetail = "This updater doesn't support older Windows. Update Windows and try again.";
+    public const string OsTooOld = "Windows 11 required";
+    public const string OsTooOldDetail = "This updater is built for Windows 11 and won't run on older Windows.";
     public const string Checking = "Checking for updates\u2026";
     public const string CheckingDetail = "Contacting GitHub and artifacts.videolan.org";
     public const string CheckingVlc = "Checking for VLC updates\u2026";
@@ -130,6 +130,10 @@ public static class Strings
     public const string SelfBannerNotes = "What's new";
     public const string LaterDismiss = "Later";
     public static string SelfLaterNote(Version v) => $"The updater will remind you about {v} on the next check.";
+    public static string SelfNeedsToken =>
+        $"This updater's releases are private, so GitHub needs a token to show them. Put one in {AppConfig.GitHubTokenFile} (see the README).";
+    public static string SelfTokenRejected =>
+        $"GitHub didn't accept the token in {AppConfig.GitHubTokenFile}. It may have expired or may not be allowed to read this repo.";
     public static string RateLimited(DateTimeOffset resetAt) =>
         $"GitHub's rate limit is reached. Try again after {resetAt.ToLocalTime():t}.";
 
@@ -214,13 +218,10 @@ public static class Strings
         $"{n} cached installer{(n == 1 ? "" : "s")}{Format.Dot}{Format.Bytes(bytes)} (for offline rollback)";
     public static string LastChecked(DateTime t) => $"Last checked {t:t}";
     public static string CacheKeepChoice(int n) => $"Keep the last {n}";
-    public const string DiagnosticsCopied = "Copied";
-    public const string DiagnosticsFailed = "Couldn't copy";
 
     // ---- 5.2.1 comforts ----
     public const string Copied = "Copied";
     public const string ClickToCopy = "Click to copy";
-    public const string Verified = "Verified";
     public static string AutoCheckChoice(int hours) => hours == 1 ? "Every hour" : hours == 24 ? "Once a day" : $"Every {hours} hours";
     public const string ResetTitle = "Reset settings?";
     public const string ResetBody = "Every option goes back to its default. Your installed VLC, the build history and the saved installers are not touched, and background notifications stay as they are.";

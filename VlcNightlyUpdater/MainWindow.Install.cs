@@ -129,7 +129,7 @@ public sealed partial class MainWindow
             folder is not null && ArchInfo.ParseKey(archKey) == arch ? InstallerCache.FindFor(folder, arch) : null;
 
         InstallerCache.Prune(arch, _state.CacheKeep,
-            [protect, Cached(_state.InstalledBuild, _state.InstalledArch), Cached(_state.PreviousBuild, _state.PreviousArch)]);
+            new string?[] { protect, Cached(_state.InstalledBuild, _state.InstalledArch), Cached(_state.PreviousBuild, _state.PreviousArch) });
     }
 
     private async Task<string> EnsureInstallerAsync(BuildInfo build)

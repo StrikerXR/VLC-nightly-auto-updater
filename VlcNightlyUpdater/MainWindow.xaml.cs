@@ -18,7 +18,6 @@ namespace VlcNightlyUpdater;
 ///   MainWindow.Changes.cs     the "commits since" tab and behind-count tile
 ///   MainWindow.Undo.cs        "Undo last update"
 ///   MainWindow.FirstRun.cs    the first-run "Is this the latest nightly?" question
-///   MainWindow.Diagnostics.cs "Copy diagnostics"
 ///   MainWindow.Shortcuts.cs   keyboard shortcuts
 ///   MainWindow.Comfort.cs     keep on top, check interval, reset settings, un-skip
 ///   MainWindow.Activity.cs    the activity log (Builds tab)
@@ -87,7 +86,6 @@ public sealed partial class MainWindow : Window
         };
         Settings.AccentChanged += (_, _) => ApplyAccent();
         Settings.WhatsNewRequested += async (_, _) => await ShowCurrentNotesAsync();
-        Settings.DiagnosticsRequested += (_, _) => CopyDiagnostics();
         Settings.BackgroundChanged += async (_, on) => await ApplyBackgroundSwitchAsync(on);
         Settings.BackgroundIntervalChanged += async (_, _) => await ResyncBackgroundTaskAsync();
         Settings.BackgroundCheckNowRequested += async (_, _) =>

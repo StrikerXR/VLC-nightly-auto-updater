@@ -21,11 +21,11 @@ public static class ArchInfo
     };
 
     /// <summary>VLC builds this machine can run: 64-bit everywhere (primary), plus ARM64 on ARM64 Windows.</summary>
-    public static IReadOnlyList<VlcArch> Supported => Native switch
-    {
-        VlcArch.Arm64 => [VlcArch.X64, VlcArch.Arm64],
-        _ => [VlcArch.X64]
-    };
+    public static IReadOnlyList<VlcArch> Supported => Native == VlcArch.Arm64 ? WithArm : OnlyX64;
+
+    // Concrete arrays (not collection expressions) so the WinRT analyzer has nothing to warn about.
+    private static readonly VlcArch[] OnlyX64 = new[] { VlcArch.X64 };
+    private static readonly VlcArch[] WithArm = new[] { VlcArch.X64, VlcArch.Arm64 };
 
     public static string Key(this VlcArch a) => a switch { VlcArch.X64 => "x64", _ => "arm64" };
     public static string Label(this VlcArch a) => a switch { VlcArch.X64 => "64-bit", _ => "ARM64" };
