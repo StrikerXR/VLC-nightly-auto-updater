@@ -1,6 +1,6 @@
 # VLC Updater
 
-A small WinUI 3 app for **Windows 11** (64-bit) that keeps VLC's nightly build current. Open it and it checks VideoLAN's
+A small WinUI 3 app for **Windows 11 24H2 or newer** (64-bit) that keeps VLC's nightly build current. Open it and it checks VideoLAN's
 nightly channel; if there is a newer build than the one it last recorded, it downloads the `.exe`, verifies its SHA512 and
 installs it silently over your existing VLC. `%APPDATA%\vlc` is never touched.
 
@@ -25,7 +25,7 @@ file Y" map and the design language.
 - **Self-update** from this repo's GitHub Releases (see below).
 - **Santa hat** icon in December.
 
-The window is flat OLED black and the app is always dark. State is in `%LOCALAPPDATA%\VlcNightlyUpdater\state.json`;
+The window is flat OLED black and the app is always dark. State is in `%LOCALAPPDATA%\VlcUpdater\state.json`;
 cached installers are in `...\cache\x64`.
 
 ## Private repository: the GitHub token
@@ -35,7 +35,7 @@ read-only token to update **itself** (updating VLC needs nothing).
 1. GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
 2. Repository access: **Only select repositories**, pick this one. Permissions: **Contents: Read-only** (nothing else).
    Choose a long expiry; when it runs out the updater tells you.
-3. Save the token as the only line of `%LOCALAPPDATA%\VlcNightlyUpdater\github-token.txt` on each PC.
+3. Save the token as the only line of `%LOCALAPPDATA%\VlcUpdater\github-token.txt` on each PC.
 
 The token is only ever sent to `api.github.com`. Without the file, a private repo looks empty to the updater and it says so
 in a notice. **Order matters when switching:** publish 8.1.0 while the repo is still public, let your PCs update to it, add the
@@ -50,7 +50,7 @@ A build-folder or debugger run never replaces the installed app. *Include pre-re
 
 ## Background update checks (optional, off by default)
 Settings > *Check for new nightlies in the background* (installed copy only). It creates one per-user scheduled task
-(`VlcNightlyUpdater Background Check`, no admin) that runs `VlcNightlyUpdater.exe --background-check` at sign-in and every
+(`VlcUpdater Background Check`, no admin) that runs `VlcUpdater.exe --background-check` at sign-in and every
 1, 3, 6, 12 or 24 hours. A run has no window: it looks for a newer nightly (and updater), shows one Windows notification
 if there is one, and exits. It never installs anything. Notifications have *Update now*, *Skip this build* and *Remind me
 later* buttons, and stay quiet from 23:00 to 07:00, while installs are paused, and for skipped builds. Turning it off or
@@ -61,7 +61,7 @@ uninstalling removes the task and the two small per-user registry keys it uses.
 list is in `Config/AppConfig.cs`. ARM64 support still exists in the code but nothing builds it unless you ask (see below).
 
 ## Versioning and releases
-`VERSION` holds the one version used for the app, the setup name (`VlcNightlyUpdater-Setup-8.1.0-x64.exe`), the git tag
+`VERSION` holds the one version used for the app, the setup name (`VlcUpdater-Setup-8.1.0-x64.exe`), the git tag
 (`v8.1.0`) and the GitHub Release. To ship: edit `VERSION`, overwrite `CHANGELOG.md` with that version's notes (first line
 `# What's new in X.Y.Z`), then run **Actions > Build & Release > Run workflow**. Nothing else needs touching:
 
@@ -76,10 +76,10 @@ list is in `Config/AppConfig.cs`. ARM64 support still exists in the code but not
 - If a publish ever fails inside "crossgen", delete the `PublishReadyToRun` line in the csproj (it only speeds up start-up).
 
 ## Installer
-Dark, per-user (no admin), Windows 11. A newer setup over an older install says *update* and keeps your settings.
+Dark, per-user (no admin), Windows 11 24H2 or newer. A newer setup over an older install says *update* and keeps your settings.
 **Uninstalling removes everything**, including the saved settings, cache and `github-token.txt` in
-`%LOCALAPPDATA%\VlcNightlyUpdater`, the background task and the registry keys. Your VLC settings and VLC itself are never touched.
-Silent mode: `VlcNightlyUpdater-Setup-X.Y.Z-x64.exe /VERYSILENT` (add `/relaunch=1` to reopen the app afterwards, which is what self-update does).
+`%LOCALAPPDATA%\VlcUpdater`, the background task and the registry keys. Your VLC settings and VLC itself are never touched.
+Silent mode: `VlcUpdater-Setup-X.Y.Z-x64.exe /VERYSILENT` (add `/relaunch=1` to reopen the app afterwards, which is what self-update does).
 
 Portable mode still exists in the code: a `portable.flag` file next to the exe keeps all data in a `Data` folder beside it and
 never installs itself or schedules anything. The workflow no longer builds a portable zip.

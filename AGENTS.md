@@ -1,16 +1,16 @@
 # AGENTS.md — read this first, it is the base for every change
 
-WinUI 3 app (.NET 11, Windows 11 only, x64; ARM64 only when asked for) that keeps VLC's nightly build current.
+WinUI 3 app (.NET 11, Windows 11 24H2 (build 26100) or newer only, x64; ARM64 only when asked for) that keeps VLC's nightly build current.
 Personal tool for 1-2 PCs in a private repo: keep it small, stable and quiet. Do not add features nobody asked for.
 This file is deliberately short. Open only the file you need (see the map); never read the whole repo.
 
 ## 1. Hard rules (never break)
-* **Workflows:** do not modify `.github/workflows/` unless explicitly told to. (5.0.0 was told to: portable zip + release notes. 5.1.0 and 5.2.1 did not touch them. 5.2.2 was told to: pin the .NET 11 SDK. 7.0.0 was told to: draw the icons in CI, take the release notes from CHANGELOG.md with the end marker, and check the changelog heading before releasing. 8.1.0 was told to: publish by default with no confirm box, build ARM64 only on request, pin the actions to major versions.)
+* **Workflows:** do not modify `.github/workflows/` unless explicitly told to. (5.0.0 was told to: portable zip + release notes. 5.1.0 and 5.2.1 did not touch them. 5.2.2 was told to: pin the .NET 11 SDK. 7.0.0 was told to: draw the icons in CI, take the release notes from CHANGELOG.md with the end marker, and check the changelog heading before releasing. 8.1.0 was told to: publish by default with no confirm box, build ARM64 only on request, pin the actions to major versions. The 8.1.0 rename release was told to: unpin the actions (`@main`) and the .NET SDK patch (`11.x`).)
 * **Dependencies:** do not upgrade, downgrade or re-pin existing packages unless told to.
 * **New packages:** look up the exact latest version first. Never guess a version string.
 * **Never touch** `%APPDATA%\vlc` (the user's VLC settings) from code.
 * **The GitHub token** (`github-token.txt`, `Services/GitHubAuth.cs`) is only ever sent to `api.github.com`. Never log it, show it, or send it to VideoLAN or anywhere else.
-* **Launch links are untrusted input.** Anything can open `vlcnightlyupdater:...`. `LaunchIntent` accepts only known actions and a build
+* **Launch links are untrusted input.** Anything can open `vlcupdater:...`. `LaunchIntent` accepts only known actions and a build
   name that looks like `yyyyMMdd-HHmm`; keep it that way, and never let a link do more than the app would do when opened normally.
 * **Undo needs the previous installer.** `AppConfig.CacheKeepChoices` never goes below 2 and `PruneCache` protects the current and
   previous build's installers. Keep both if you touch the cache.
@@ -26,7 +26,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 ## 2. Where to change things (the map)
 | I want to…                                   | Edit only this                              |
 |----------------------------------------------|---------------------------------------------|
-| Change a URL, size, count, timeout, task name | `VlcNightlyUpdater/Config/AppConfig.cs`    |
+| Change a URL, size, count, timeout, task name | `VlcUpdater/Config/AppConfig.cs`    |
 | Reword a status line, dialog or note          | `Config/Strings.cs`                         |
 | Change a color, radius or opacity             | `Theme/Tokens.xaml`                         |
 | Change a shared look (card, label, mono)      | `Theme/Styles.xaml`                         |
@@ -81,7 +81,7 @@ This file is deliberately short. Open only the file you need (see the map); neve
 * Use `ImplicitUsings`; `Nullable` is on. No new warnings.
 
 ## 3b. Verify
-* Build: `dotnet build VlcNightlyUpdater -c Release -p:Platform=x64` (needs the Windows SDK; Windows only).
+* Build: `dotnet build VlcUpdater -c Release -p:Platform=x64` (needs the Windows SDK; Windows only).
 * If you cannot build, say so; do not claim it compiles. Check XAML is well-formed and every `x:Name`/handler you used exists.
 * Smoke test by eye: opens, checks, tiles fill, all 3 tabs switch, Settings toggles persist across restart.
 * Portable: create `portable.flag` next to the exe; state must then appear in `Data\`, and no scheduled task may be created.

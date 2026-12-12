@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates VlcNightlyUpdater/Assets/app.ico, app-christmas.ico and app-logo.png (and a preview PNG).
+Generates VlcUpdater/Assets/app.ico, app-christmas.ico and app-logo.png (and a preview PNG).
 Style: flat Windows 11 / Fluent look (soft gradient, very light shadow, no glossy rim) so it sits quietly next to other icons.
 
     pip install pillow numpy
@@ -21,7 +21,7 @@ SHADOW = (150, 60, 0)                                 # glyph drop shadow tint (
 SQUIRCLE_POWER = 4.0                                  # 2 = circle, higher = squarer
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 HI = 2048                                             # supersampled working canvas
-OUT = Path(__file__).resolve().parent.parent / "VlcNightlyUpdater" / "Assets"
+OUT = Path(__file__).resolve().parent.parent / "VlcUpdater" / "Assets"
 # --------------------------------------------------------------------
 
 def vgrad(top, bottom, size):
