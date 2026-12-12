@@ -60,7 +60,7 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
       draft: ${{ steps.v.outputs.draft }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@main
 
       - id: v
         env:
@@ -109,7 +109,7 @@ jobs:
           fi
 
           # Soft check: the fallback defaults in the csproj / installer should match VERSION.
-          for f in VlcNightlyUpdater/VlcNightlyUpdater.csproj installer/installer.iss; do
+          for f in VlcUpdater/VlcUpdater.csproj installer/installer.iss; do
             grep -q "$ver" "$f" || echo "::warning file=$f::Default version in this file doesn't match VERSION ($ver). CI overrides it, but local builds will differ."
           done
 
@@ -152,7 +152,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------------------------
-  # Windows 11, 64-bit. ARM64 is built only when asked for, and is best-effort: if it fails,
+  # Windows 11 24H2 or newer, 64-bit. ARM64 is built only when asked for, and is best-effort: if it fails,
   # x64 still releases.
   # ---------------------------------------------------------------------------------------------
   build:
@@ -169,14 +169,14 @@ jobs:
       APP_VERSION: ${{ needs.version.outputs.app }}
       RELEASE: ${{ needs.version.outputs.release }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@main
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@main
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: 11.x   # the app targets .NET 11; the newest 11 SDK is used
 
       - name: Cache NuGet packages
-        uses: actions/cache@v6
+        uses: actions/cache@main
         with:
           path: ~\.nuget\packages
           key: nuget-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('**/*.csproj') }}
@@ -191,7 +191,7 @@ jobs:
 
       - name: Publish app (self-contained, win-${{ matrix.arch }})
         run: >
-          dotnet publish VlcNightlyUpdater/VlcNightlyUpdater.csproj
+          dotnet publish VlcUpdater/VlcUpdater.csproj
           -c Release -r win-${{ matrix.arch }} -p:Platform=${{ matrix.platform }}
           -p:Version=${{ env.APP_VERSION }} -p:ContinuousIntegrationBuild=true
           --nologo -v:m -o publish
@@ -200,7 +200,7 @@ jobs:
       - name: Verify the published exe is really ${{ matrix.arch }}
         shell: pwsh
         run: |
-          $exe = "publish\VlcNightlyUpdater.exe"
+          $exe = "publish\VlcUpdater.exe"
           if (-not (Test-Path $exe)) { throw "$exe is missing" }
           $fs = [IO.File]::OpenRead((Resolve-Path $exe))
           try {
@@ -211,7 +211,7 @@ jobs:
           $machine = [BitConverter]::ToUInt16($buf, $pe + 4)
           $expected = if ("${{ matrix.arch }}" -eq "arm64") { 0xAA64 } else { 0x8664 }
           Write-Host ("PE machine type: 0x{0:X4} (expected 0x{1:X4})" -f $machine, $expected)
-          if ($machine -ne $expected) { throw "VlcNightlyUpdater.exe is not a ${{ matrix.arch }} binary" }
+          if ($machine -ne $expected) { throw "VlcUpdater.exe is not a ${{ matrix.arch }} binary" }
           foreach ($f in "Assets\app.ico", "Assets\app-christmas.ico") {
             if (-not (Test-Path "publish\$f")) { throw "publish\$f is missing" }
           }
@@ -251,7 +251,7 @@ jobs:
           if ($env:RELEASE -ne "true") { $defines += "/DFastBuild" }
           & $env:ISCC_PATH @defines installer\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $setup = "dist\VlcNightlyUpdater-Setup-$env:APP_VERSION-${{ matrix.arch }}.exe"
+          $setup = "dist\VlcUpdater-Setup-$env:APP_VERSION-${{ matrix.arch }}.exe"
           if (-not (Test-Path $setup)) { throw "$setup was not produced" }
           $mb = [math]::Round((Get-Item $setup).Length / 1MB, 1)
           Write-Host "Built $setup ($mb MB)"
@@ -262,14 +262,14 @@ jobs:
         if: matrix.arch == 'x64'
         shell: pwsh
         run: |
-          $setup  = (Resolve-Path "dist\VlcNightlyUpdater-Setup-$env:APP_VERSION-x64.exe").Path
+          $setup  = (Resolve-Path "dist\VlcUpdater-Setup-$env:APP_VERSION-x64.exe").Path
           $appDir = Join-Path $env:LOCALAPPDATA "Programs\VLC Updater"
           $key    = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B3F1C2A4-7D5E-4A9B-9C21-5E8F0A6D1B77}_is1"
 
           $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installer exited with $($p.ExitCode)" }
 
-          if (-not (Test-Path (Join-Path $appDir "VlcNightlyUpdater.exe"))) { throw "App was not installed to $appDir" }
+          if (-not (Test-Path (Join-Path $appDir "VlcUpdater.exe"))) { throw "App was not installed to $appDir" }
           $installed = (Get-ItemProperty $key).DisplayVersion
           if ($installed -ne $env:APP_VERSION) { throw "Registry says $installed, expected $env:APP_VERSION" }
           Write-Host "Installed $installed OK"
@@ -291,10 +291,10 @@ jobs:
           Write-Host "Uninstall left no trace"
 
       # GitHub wraps artifacts in a .zip, so each downloads as a zip containing ONLY that setup .exe
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@main
         with:
-          name: VlcNightlyUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}
-          path: dist/VlcNightlyUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}.exe
+          name: VlcUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}
+          path: dist/VlcUpdater-Setup-${{ env.APP_VERSION }}-${{ matrix.arch }}.exe
           if-no-files-found: error
           compression-level: 0   # the setup is already compressed: zipping it again only costs time
           retention-days: 14
@@ -303,7 +303,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $setup = "dist\VlcNightlyUpdater-Setup-$env:APP_VERSION-${{ matrix.arch }}.exe"
+          $setup = "dist\VlcUpdater-Setup-$env:APP_VERSION-${{ matrix.arch }}.exe"
           if (Test-Path $setup) {
             $f = Get-Item $setup
             "- :white_check_mark: **${{ matrix.arch }}** ``$($f.Name)`` ($([math]::Round($f.Length / 1MB, 1)) MB)" >> $env:GITHUB_STEP_SUMMARY
@@ -336,17 +336,17 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       # The release notes are CHANGELOG.md, so this job needs the repository too.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@main
 
       - name: Collect installers
         run: |
           set -euo pipefail
           mkdir -p dl dist
-          gh run download "${{ github.run_id }}" --pattern 'VlcNightlyUpdater-Setup-*' --dir dl
-          find dl -name 'VlcNightlyUpdater-Setup-*.exe' -exec mv {} dist/ \;
+          gh run download "${{ github.run_id }}" --pattern 'VlcUpdater-Setup-*' --dir dl
+          find dl -name 'VlcUpdater-Setup-*.exe' -exec mv {} dist/ \;
           ls -l dist
-          [[ -f "dist/VlcNightlyUpdater-Setup-$APP_VERSION-x64.exe" ]] || { echo "::error::The x64 installer is missing, refusing to release"; exit 1; }
-          if [[ ! -f "dist/VlcNightlyUpdater-Setup-$APP_VERSION-arm64.exe" && "$WANT_ARM64" == "true" ]]; then
+          [[ -f "dist/VlcUpdater-Setup-$APP_VERSION-x64.exe" ]] || { echo "::error::The x64 installer is missing, refusing to release"; exit 1; }
+          if [[ ! -f "dist/VlcUpdater-Setup-$APP_VERSION-arm64.exe" && "$WANT_ARM64" == "true" ]]; then
             echo "::warning::ARM64 installer missing, releasing x64 only"
           fi
 
@@ -354,7 +354,7 @@ jobs:
       - name: Checksums
         run: |
           cd dist
-          sha256sum VlcNightlyUpdater-Setup-*.exe > SHA256SUMS.txt
+          sha256sum VlcUpdater-Setup-*.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Write release notes
@@ -375,9 +375,9 @@ jobs:
             echo ""
             echo "| Your PC | Download |"
             echo "|---|---|"
-            echo "| Windows 11, 64-bit (Intel / AMD) | \`VlcNightlyUpdater-Setup-$APP_VERSION-x64.exe\` |"
-            if [[ -f "dist/VlcNightlyUpdater-Setup-$APP_VERSION-arm64.exe" ]]; then
-              echo "| Windows 11 on ARM64 | \`VlcNightlyUpdater-Setup-$APP_VERSION-arm64.exe\` |"
+            echo "| Windows 11 24H2 or newer, 64-bit (Intel / AMD) | \`VlcUpdater-Setup-$APP_VERSION-x64.exe\` |"
+            if [[ -f "dist/VlcUpdater-Setup-$APP_VERSION-arm64.exe" ]]; then
+              echo "| Windows 11 24H2 or newer on ARM64 | \`VlcUpdater-Setup-$APP_VERSION-arm64.exe\` |"
             fi
             echo ""
             echo "### What's changed"
@@ -389,7 +389,7 @@ jobs:
           DRAFT: ${{ needs.version.outputs.draft }}
         run: |
           set -euo pipefail
-          files=(dist/VlcNightlyUpdater-Setup-*.exe dist/SHA256SUMS.txt)
+          files=(dist/VlcUpdater-Setup-*.exe dist/SHA256SUMS.txt)
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber        # re-run of the same version
           else
@@ -413,7 +413,7 @@ jobs:
           gh release download "$TAG" --dir verify --clobber
           cd verify
           sha256sum -c SHA256SUMS.txt
-          [[ -f "VlcNightlyUpdater-Setup-$APP_VERSION-x64.exe" ]] || { echo "::error::x64 installer missing from the release"; exit 1; }
+          [[ -f "VlcUpdater-Setup-$APP_VERSION-x64.exe" ]] || { echo "::error::x64 installer missing from the release"; exit 1; }
 
       - name: Summary
         run: |
