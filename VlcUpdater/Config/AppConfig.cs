@@ -39,7 +39,6 @@ public static class AppConfig
     // ---- updating this updater (GitHub Releases) ----
     public const string UpdaterAssetPrefix = "VlcUpdater-Setup-";
     public const string ChecksumFile = "SHA256SUMS.txt";
-    public const string GitHubTokenFile = "github-token.txt"; // read-only token for the private repo (see Services/GitHubAuth.cs)
     public const int ReleasesToScan = 15; // used when pre-releases are allowed
     public const int HistoryKeep = 20;    // installs remembered for the Builds tab
 

@@ -54,18 +54,10 @@ public static class SelfUpdater
         var url = allowPreRelease ? $"{Api}?per_page={AppConfig.ReleasesToScan}" : $"{Api}/latest";
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        GitHubAuth.Apply(req);
 
         using var resp = await Net.Http.SendAsync(req, ct).ConfigureAwait(false);
-        if (resp.StatusCode == HttpStatusCode.NotFound)
-        {
-            // A private repo answers 404 to anyone without a token, so "no releases yet" and "no access" look the same.
-            if (!GitHubAuth.HasToken) throw new GitHubAccessException(Strings.SelfNeedsToken);
-            return null;
-        }
+        if (resp.StatusCode == HttpStatusCode.NotFound) return null; // no releases yet
         if (IsRateLimited(resp)) throw new RateLimitedException(ResetAt(resp));
-        if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new GitHubAccessException(Strings.SelfTokenRejected);
         resp.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
@@ -135,12 +127,10 @@ public static class SelfUpdater
         var arch = ArchInfo.ProcessArch.Key();
         string? exeName = null, exeUrl = null, sumsUrl = null;
         long size = 0;
-        // With a token the files come through the API link; the plain download link only works for a public repo.
-        var link = GitHubAuth.HasToken ? "url" : "browser_download_url";
         foreach (var a in release.GetProperty("assets").EnumerateArray())
         {
             var name = a.GetProperty("name").GetString() ?? "";
-            var url = Text(a, link);
+            var url = Text(a, "browser_download_url");
             if (url.Length == 0) continue;
             if (name.StartsWith(AppConfig.UpdaterAssetPrefix, StringComparison.OrdinalIgnoreCase) &&
                 name.EndsWith($"-{arch}.exe", StringComparison.OrdinalIgnoreCase))
@@ -152,7 +142,6 @@ public static class SelfUpdater
 
         // No checksum, no automatic install.
         using var sumsReq = new HttpRequestMessage(HttpMethod.Get, sumsUrl);
-        GitHubAuth.ApplyDownload(sumsReq);
         using var sumsResp = await Net.Http.SendAsync(sumsReq, ct).ConfigureAwait(false);
         sumsResp.EnsureSuccessStatusCode();
         var sums = await sumsResp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -195,7 +184,7 @@ public static class SelfUpdater
         }
 
         var path = Path.Combine(TempDir, info.InstallerName);
-        await Downloader.DownloadAsync(info.InstallerUrl, path, progress, ct, GitHubAuth.ApplyDownload).ConfigureAwait(false);
+        await Downloader.DownloadAsync(info.InstallerUrl, path, progress, ct).ConfigureAwait(false);
 
         await using var fs = File.OpenRead(path);
         var actual = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct).ConfigureAwait(false));

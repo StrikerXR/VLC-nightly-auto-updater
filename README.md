@@ -28,19 +28,6 @@ file Y" map and the design language.
 The window is flat OLED black and the app is always dark. State is in `%LOCALAPPDATA%\VlcUpdater\state.json`;
 cached installers are in `...\cache\x64`.
 
-## Private repository: the GitHub token
-The repo is private, and GitHub shows a private repo's releases only to someone who is signed in. So the updater needs a
-read-only token to update **itself** (updating VLC needs nothing).
-
-1. GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
-2. Repository access: **Only select repositories**, pick this one. Permissions: **Contents: Read-only** (nothing else).
-   Choose a long expiry; when it runs out the updater tells you.
-3. Save the token as the only line of `%LOCALAPPDATA%\VlcUpdater\github-token.txt` on each PC.
-
-The token is only ever sent to `api.github.com`. Without the file, a private repo looks empty to the updater and it says so
-in a notice. **Order matters when switching:** publish 8.1.0 while the repo is still public, let your PCs update to it, add the
-token file, then make the repo private. Versions before 8.1.0 cannot use a token.
-
 ## Self-update
 On open, the installed copy asks GitHub for the latest release. If it is newer, the updater downloads the setup for its own
 CPU type, checks it against the release's `SHA256SUMS.txt` (no checksum, no install), runs it silently and reopens itself.
@@ -72,12 +59,12 @@ list is in `Config/AppConfig.cs`. ARM64 support still exists in the code but not
   after publishing, the release is downloaded and checked against `SHA256SUMS.txt`.
 - Re-running the same version just replaces that release's files.
 - The actions are pinned to major versions and Dependabot keeps them and the NuGet packages current (Windows App SDK
-  major and minor bumps stay manual). Actions on a private repo use your included minutes; Windows runners count double.
+  major and minor bumps stay manual).
 - If a publish ever fails inside "crossgen", delete the `PublishReadyToRun` line in the csproj (it only speeds up start-up).
 
 ## Installer
 Dark, per-user (no admin), Windows 11 24H2 or newer. A newer setup over an older install says *update* and keeps your settings.
-**Uninstalling removes everything**, including the saved settings, cache and `github-token.txt` in
+**Uninstalling removes everything**, including the saved settings, cache in
 `%LOCALAPPDATA%\VlcUpdater`, the background task and the registry keys. Your VLC settings and VLC itself are never touched.
 Silent mode: `VlcUpdater-Setup-X.Y.Z-x64.exe /VERYSILENT` (add `/relaunch=1` to reopen the app afterwards, which is what self-update does).
 

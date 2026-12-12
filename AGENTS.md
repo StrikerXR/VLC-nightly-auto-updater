@@ -1,27 +1,24 @@
-# AGENTS.md — read this first, it is the base for every change
+# AGENTS.md — start here
 
-WinUI 3 app (.NET 11, Windows 11 24H2 (build 26100) or newer only, x64; ARM64 only when asked for) that keeps VLC's nightly build current.
-Personal tool for 1-2 PCs in a private repo: keep it small, stable and quiet. Do not add features nobody asked for.
-This file is deliberately short. Open only the file you need (see the map); never read the whole repo.
+WinUI 3 app (.NET 11, Windows 11 24H2 (build 26100) or newer, x64; ARM64 only when asked for) that keeps VLC's nightly build current.
+Personal tool for 1-2 PCs: keep it small, stable and quiet. Prefer fixing and polishing over adding features nobody asked for.
+This file is short on purpose. Open the file you need (see the map) instead of reading the whole repo.
 
-## 1. Hard rules (never break)
-* **Workflows:** do not modify `.github/workflows/` unless explicitly told to. (5.0.0 was told to: portable zip + release notes. 5.1.0 and 5.2.1 did not touch them. 5.2.2 was told to: pin the .NET 11 SDK. 7.0.0 was told to: draw the icons in CI, take the release notes from CHANGELOG.md with the end marker, and check the changelog heading before releasing. 8.1.0 was told to: publish by default with no confirm box, build ARM64 only on request, pin the actions to major versions. The 8.1.0 rename release was told to: unpin the actions (`@main`) and the .NET SDK patch (`11.x`).)
-* **Dependencies:** do not upgrade, downgrade or re-pin existing packages unless told to.
-* **New packages:** look up the exact latest version first. Never guess a version string.
-* **Never touch** `%APPDATA%\vlc` (the user's VLC settings) from code.
-* **The GitHub token** (`github-token.txt`, `Services/GitHubAuth.cs`) is only ever sent to `api.github.com`. Never log it, show it, or send it to VideoLAN or anywhere else.
+## 1. Ground rules
+Use judgment. These are defaults, and it is fine to break one when the task clearly needs it. Say so in your summary when you do.
+* **Workflows:** leave `.github/workflows/` alone unless the task is about CI or the release process.
+* **Dependencies:** don't upgrade or re-pin packages as a side effect. For a new package, look up the real latest version rather than guessing one.
+* **VLC settings:** don't touch `%APPDATA%\vlc` from code.
 * **Launch links are untrusted input.** Anything can open `vlcupdater:...`. `LaunchIntent` accepts only known actions and a build
-  name that looks like `yyyyMMdd-HHmm`; keep it that way, and never let a link do more than the app would do when opened normally.
-* **Undo needs the previous installer.** `AppConfig.CacheKeepChoices` never goes below 2 and `PruneCache` protects the current and
-  previous build's installers. Keep both if you touch the cache.
+  name like `yyyyMMdd-HHmm`; a link should never do more than the app would do when opened normally.
+* **Undo needs the previous installer.** Keep `AppConfig.CacheKeepChoices` at 2 or more and let `PruneCache` protect the current and previous build.
 * **Installer sync:** names in `Config/AppConfig.cs` marked "keep in sync with installer.iss" must match `installer/installer.iss`.
-* **Version:** the single source is `VERSION`. Do not bump it unless asked.
-* **CHANGELOG.md (every agent, every release):** it holds ONLY the notes of the version in `VERSION`. When you ship a change
-  users can notice, write `CHANGELOG.md`. If `VERSION` was bumped, **overwrite the whole file** (never keep old versions in it);
-  if it was not bumped, edit the notes for the same unreleased version. First line: `# What's new in X.Y.Z`; then `## New`,
-  `## Improved`, `## Fixed` (skip empty ones), short plain-English bullets, `**bold**` for the feature name. It is shown in the
-  in-app "What's new" dialog and is the top of the GitHub release, so write it for users, not for developers.
-  The dialog exists from 5.0.0: a 4.x updater cannot show it, so the first release that can display notes is 5.0.1.
+* **Version:** the single source is `VERSION`. Bump it only when asked.
+* **CHANGELOG.md:** it holds only the notes of the version in `VERSION`, written for users in short plain English. Update it when you
+  ship something users can notice. If `VERSION` was bumped, overwrite the whole file; otherwise edit the same version's notes.
+  First line `# What's new in X.Y.Z`, then `## New`, `## Improved`, `## Fixed` (skip empty ones), `**bold**` for the feature name.
+  It feeds the in-app "What's new" dialog and the top of the GitHub release.
+* **Removing a feature means removing all of it:** code, strings, config, docs and changelog. Leftover files are what break CI.
 
 ## 2. Where to change things (the map)
 | I want to…                                   | Edit only this                              |
@@ -43,7 +40,6 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change window look, size, icon choice         | `MainWindow.Chrome.cs`                      |
 | Change VLC channel discovery / download       | `Services/UpdateService.cs`, `Downloader.cs`|
 | Change updater self-update (incl. pre-releases) | `Services/SelfUpdater.cs`                 |
-| Change how the updater talks to the private repo (token) | `Services/GitHubAuth.cs`, `Services/GitHubExceptions.cs`, `AppConfig.GitHubTokenFile` |
 | Change the "updater is ready" banner          | `Views/UpdateBanner.xaml(.cs)`, `MainWindow.SelfUpdate.cs` |
 | Change the background notification            | `Services/BackgroundRun.cs` (what it says), `Services/Toast.cs` (toast XML) |
 | Change the background schedule / task         | `Services/ScheduledTask.cs`, `AppConfig.Background*` |
@@ -67,33 +63,33 @@ This file is deliberately short. Open only the file you need (see the map); neve
 | Change keep-on-top, check interval, reset settings, stop skipping | `MainWindow.Comfort.cs`, `Views/SettingsPanel.xaml(.cs)`, `Views/BuildsPanel.xaml(.cs)` |
 | Change how many installers are cached         | `AppConfig.CacheKeepChoices`, `Views/SettingsPanel.xaml(.cs)`, `MainWindow.Install.cs` (`PruneCache`) |
 
-## 3. Structure rules (keep it cheap for the next agent)
-* **Small files.** Aim for under ~150 lines, hard cap ~250. (6.1.0 split `BackgroundCheck.cs` into the switch
+## 3. Structure (guidelines, keep it cheap for the next agent)
+* **Small files.** Aim for under ~150 lines; split when a file passes ~250. (6.1.0 split `BackgroundCheck.cs` into the switch
   (`BackgroundCheck`), the run (`BackgroundRun`) and the notification (`Toast`) — keep it that way.) One topic per file.
   If a file grows, split it (partial class for `MainWindow`, new `UserControl` for UI).
 * **Views are dumb.** A view exposes a few public methods/events (`Set…`, `Show…`, `…Clicked`). It never reaches into another view's controls. `MainWindow` is the only place that connects views.
 * **No logic in XAML code-behind beyond wiring.** Network, files, registry, processes live in `Services/`.
-* **No magic values inline.** URLs and numbers → `AppConfig`. Runtime messages → `Strings`. Colors → `Tokens.xaml`. Static labels (button text, tab names, setting titles) stay in the `.xaml` next to the control.
+* **Avoid magic values inline.** URLs and numbers → `AppConfig`. Runtime messages → `Strings`. Colors → `Tokens.xaml`. Static labels (button text, tab names, setting titles) stay in the `.xaml` next to the control.
 * **Services have no UI.** They take a `CancellationToken` and `IProgress<T>`; they never show dialogs.
-* **Every file starts with a `///` or `<!-- -->` header** saying what it is and how to extend it. Keep it true when you edit.
+* **Start each file with a short `///` or `<!-- -->` header** saying what it is and how to extend it. Keep it true when you edit.
 * **Settings:** add a property with a default to `AppState` (old state.json files keep working). Prefer fewer settings; justify each new one.
-* **Errors:** user-facing failures go through `Status.Set(..., Phase.Bad)` via `RunGuardedAsync`; don't add new try/catch dialogs.
-* Use `ImplicitUsings`; `Nullable` is on. No new warnings.
+* **Errors:** user-facing failures normally go through `Status.Set(..., Phase.Bad)` via `RunGuardedAsync`.
+* `ImplicitUsings` and `Nullable` are on. Try not to add warnings.
 
 ## 3b. Verify
 * Build: `dotnet build VlcUpdater -c Release -p:Platform=x64` (needs the Windows SDK; Windows only).
-* If you cannot build, say so; do not claim it compiles. Check XAML is well-formed and every `x:Name`/handler you used exists.
+* If you cannot build, say so rather than claiming it compiles. Check that XAML is well-formed and every `x:Name`, handler and member you call exists. Search for leftovers of anything you removed.
 * Smoke test by eye: opens, checks, tiles fill, all 3 tabs switch, Settings toggles persist across restart.
 * Portable: create `portable.flag` next to the exe; state must then appear in `Data\`, and no scheduled task may be created.
 * What's new: with an older `LastSeenVersion` in state.json the post-update dialog shows once; "What's new in this version" in Settings always opens it.
 
-## 4. Design language (follow it for every pixel)
+## 4. Design language (the look to aim for)
 **Feel:** calm, dark-friendly Windows 11 utility. Native controls, one warm accent, generous space, no decoration that doesn't carry information.
 
-**Color** (all in `Theme/Tokens.xaml`; never hard-code)
+**Color** (all in `Theme/Tokens.xaml`; avoid hard-coding)
 * Brand orange `#FF8800` = the only accent: progress bar, working/download icon, title badge, primary button (system accent button).
 * Phases: working/download = orange, good = green `#6CCB5F`, warn = yellow `#FCE100`, bad = red `#FF6B6B`. The badge behind the icon uses the same color at 20% (`…TintBrush`).
-* The window is flat OLED black (`VnuWindowBackgroundBrush`, set on the root grid) and the app is always dark (`RequestedTheme="Dark"` in `App.xaml`). No Mica: it switches between two blacks when focus changes. Cards and controls still take their fills from Windows theme resources (`CardBackgroundFillColorDefaultBrush`, etc.); don't paint other backgrounds.
+* The window is flat OLED black (`VnuWindowBackgroundBrush`, set on the root grid) and the app is always dark (`RequestedTheme="Dark"` in `App.xaml`). No Mica: it switches between two blacks when focus changes. Cards and controls take their fills from Windows theme resources (`CardBackgroundFillColorDefaultBrush`, etc.).
 
 **Shape & space**
 * Cards: `VnuCard` (radius 12, 1px card stroke, padding 16; status card 20; tiles 16,12).
@@ -122,4 +118,4 @@ grouped under `VnuSectionTitle` headings with `VnuDivider` between rows. The win
 
 **Icons:** Segoe Fluent Icons glyphs only (`FontIcon`), 14px in buttons, 24px in the status badge. The app icon is generated by `tools/make_icons.py`: a flat Fluent-style orange squircle (soft gradient, no glossy rim, very light shadow), white rounded arrow into a tray, small crescent moon ("nightly") at ≥64px; December swaps in a Santa-hat variant. The script also writes `Assets/app-logo.png` (title bar and dialogs). Keep file names `app.ico` / `app-christmas.ico` / `app-logo.png` (CI, installer and the app reference them).
 
-**Accessibility:** every interactive control is reachable by keyboard and has visible text or a tooltip; never convey state by color alone (the status icon glyph changes with the phase too).
+**Accessibility:** keep every interactive control reachable by keyboard with visible text or a tooltip, and don't convey state by color alone (the status icon glyph changes with the phase too).

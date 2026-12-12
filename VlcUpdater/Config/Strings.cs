@@ -130,10 +130,6 @@ public static class Strings
     public const string SelfBannerNotes = "What's new";
     public const string LaterDismiss = "Later";
     public static string SelfLaterNote(Version v) => $"The updater will remind you about {v} on the next check.";
-    public static string SelfNeedsToken =>
-        $"This updater's releases are private, so GitHub needs a token to show them. Put one in {AppConfig.GitHubTokenFile} (see the README).";
-    public static string SelfTokenRejected =>
-        $"GitHub didn't accept the token in {AppConfig.GitHubTokenFile}. It may have expired or may not be allowed to read this repo.";
     public static string RateLimited(DateTimeOffset resetAt) =>
         $"GitHub's rate limit is reached. Try again after {resetAt.ToLocalTime():t}.";
 

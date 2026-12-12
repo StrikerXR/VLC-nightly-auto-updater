@@ -2,7 +2,6 @@
 
 ## New
 - **Flat black window.** The window is plain black and looks the same whether it is focused or not. It replaces Mica Alt, which flipped between two different blacks.
-- **Works from a private repository.** Save a read-only GitHub token in `github-token.txt` and the updater keeps updating itself. If GitHub refuses, it now says why.
 
 ## Improved
 - **Windows 11 24H2 or newer only.** Older Windows, including Windows 11 23H2, is no longer supported. The Windows 10 code paths are gone, and the app is always dark.

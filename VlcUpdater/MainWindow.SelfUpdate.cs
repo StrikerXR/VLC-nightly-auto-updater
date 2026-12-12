@@ -32,12 +32,6 @@ public sealed partial class MainWindow
             Banner.ShowNotice(Strings.WentWrong, Strings.RateLimited(ex.ResetAt), Strings.Ok);
             return false;
         }
-        catch (GitHubAccessException ex)
-        {
-            // Private repo without a (working) token: say why updates never show up, then carry on with VLC.
-            Banner.ShowNotice(Strings.WentWrong, ex.Message, Strings.Ok);
-            return false;
-        }
         catch { return false; } // GitHub unreachable: not worth blocking the VLC check
         if (info is null) return false;
 

@@ -27,9 +27,7 @@ public static class Downloader
     private static TimeSpan StallTimeout => AppConfig.StallTimeout;
     private const int DiskFull = unchecked((int)0x80070070);
 
-    /// <param name="prepare">Optional: adjusts every request before it is sent (used to add the GitHub token to GitHub downloads).</param>
-    public static async Task DownloadAsync(string url, string destPath, IProgress<DownloadProgress> progress, CancellationToken ct,
-        Action<HttpRequestMessage>? prepare = null)
+    public static async Task DownloadAsync(string url, string destPath, IProgress<DownloadProgress> progress, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
         var part = destPath + ".part";
@@ -48,7 +46,6 @@ public static class Downloader
             {
                 var have = startedAt;
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
-                prepare?.Invoke(req);
                 if (have > 0) req.Headers.Range = new RangeHeaderValue(have, null);
 
                 // One token for "connect + every read": if nothing arrives for 30s the attempt is abandoned and retried.
