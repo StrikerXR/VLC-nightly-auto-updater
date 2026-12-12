@@ -1,6 +1,6 @@
 ; Version and CPU type are passed in by the build (/DMyAppVersion=2.1.0 /DMyArch=arm64).
 ; Single source for the version: the VERSION file (MAJOR.MINOR.PATCH). MyArch is x64 or arm64.
-; Requires Windows 11 (build 22000 or newer). 64-bit is the normal build; ARM64 only when asked for.
+; Requires Windows 11 24H2 (build 26100) or newer. 64-bit is the normal build; ARM64 only when asked for.
 #ifndef MyAppVersion
   #define MyAppVersion "8.1.0"
 #endif
@@ -8,8 +8,8 @@
   #define MyArch "x64"
 #endif
 #define MyAppName "VLC Updater"
-#define MyAppExe "VlcNightlyUpdater.exe"
-#define MyAppUrl "https://github.com/StrikerXR/VLC-nightly-auto-updater"
+#define MyAppExe "VlcUpdater.exe"
+#define MyAppUrl "https://github.com/StrikerXR/VLC-Updater"
 
 [Setup]
 ; Keep this GUID forever: it's how a newer installer recognises (and updates) an older install.
@@ -41,8 +41,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #define MyArchLabel "64-bit"
 #endif
-; Windows 11 = build 22000
-MinVersion=10.0.22000
+; Windows 11 24H2 = build 26100
+MinVersion=10.0.26100
 
 ; If the updater is open, close it for the user instead of failing
 CloseApplications=yes
@@ -50,8 +50,8 @@ RestartApplications=no
 
 OutputDir=..\dist
 ; The -x64/-arm64 suffix is how the in-app self-updater finds the right file in a GitHub Release.
-OutputBaseFilename=VlcNightlyUpdater-Setup-{#MyAppVersion}-{#MyArch}
-SetupIconFile=..\VlcNightlyUpdater\Assets\app.ico
+OutputBaseFilename=VlcUpdater-Setup-{#MyAppVersion}-{#MyArch}
+SetupIconFile=..\VlcUpdater\Assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExe}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -78,11 +78,11 @@ DisableWelcomePage=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-WindowsVersionNotSupported=VLC Updater needs Windows 11.%n%nPlease update Windows and run this setup again.
+WindowsVersionNotSupported=VLC Updater needs Windows 11 24H2 or newer.%n%nPlease update Windows and run this setup again.
 ExitSetupTitle=Cancel setup
 
 [InstallDelete]
-; Clean update: wipe the old program files first. Settings live in %LOCALAPPDATA%\VlcNightlyUpdater
+; Clean update: wipe the old program files first. Settings live in %LOCALAPPDATA%\VlcUpdater
 ; and VLC's config in %APPDATA%\vlc, so neither is touched by an update.
 Type: filesandordirs; Name: "{app}\*"
 ; The Start menu entry was called "VLC Nightly Updater" before 7.0.0; remove it so there aren't two.
@@ -92,7 +92,7 @@ Type: files; Name: "{autoprograms}\VLC Nightly Updater.lnk"
 ; Uninstall removes everything: anything the app created next to itself, plus any Windows crash dumps it caused.
 ; (Settings, cache, temp files, the scheduled task and registry keys are removed in [Code] below.)
 Type: filesandordirs; Name: "{app}"
-Type: files; Name: "{localappdata}\CrashDumps\VlcNightlyUpdater.exe.*.dmp"
+Type: files; Name: "{localappdata}\CrashDumps\VlcUpdater.exe.*.dmp"
 
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -151,13 +151,13 @@ begin
   L.Font.Color := Color;
 end;
 
-// Segoe UI Variable ships with Windows 11 (build 22000+). Older Windows keeps the default Segoe UI.
+// Segoe UI Variable ships with Windows 11 (build 26100+ is the minimum here).
 function UseVariableFont(): Boolean;
 var
   V: TWindowsVersion;
 begin
   GetWindowsVersionEx(V);
-  Result := V.Build >= 22000;
+  Result := V.Build >= 26100;
 end;
 
 procedure InitializeWizard();
@@ -196,7 +196,7 @@ begin
            '    Only runs when you open it. Background update checks are off unless you turn them on.' + #13#10 + #13#10 +
            '    Installs just for you. No admin rights needed.' + #13#10 + #13#10 +
            '    Never touches your VLC settings.' + #13#10 + #13#10 +
-           '    Built for {#MyArchLabel} Windows 11.' + #13#10 + #13#10 + #13#10 +
+           '    Built for {#MyArchLabel} Windows 11 24H2 or newer.' + #13#10 + #13#10 + #13#10 +
            'Setup takes a few seconds.';
        end;
     1: begin
@@ -286,16 +286,30 @@ begin
   SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_FLUSH, 0, 0);
 end;
 
+// ---------- one-time cleanup of the names used before the rename to "VLC Updater" ----------
+// The old scheduled task and registry keys would otherwise point at an exe that no longer exists.
+// (The app moves the old %LOCALAPPDATA%\VlcNightlyUpdater settings folder itself on first start.)
+procedure RemoveLegacyNames();
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "VlcNightlyUpdater Background Check" /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\StrikerXR.VlcNightlyUpdater');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\vlcnightlyupdater');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\StrikerXR.VlcNightlyUpdater');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssInstall then RemoveLegacyNames();
   if CurStep = ssPostInstall then RefreshIconCache();
 end;
 
 // ---------- uninstall: remove every trace ----------
 // Names below must match Services/BackgroundCheck.cs. Your VLC settings (%APPDATA%\vlc) are never touched.
 const
-  BgTaskName = 'VlcNightlyUpdater Background Check';
-  BgAumid    = 'StrikerXR.VlcNightlyUpdater';
+  BgTaskName = 'VlcUpdater Background Check';
+  BgAumid    = 'StrikerXR.VlcUpdater';
 
 procedure RunHidden(const Exe, Params: String);
 var
@@ -318,13 +332,13 @@ begin
   begin
     RefreshIconCache();
     // Saved settings, cached VLC installers, state file
-    DelTree(ExpandConstant('{localappdata}\VlcNightlyUpdater'), True, True, True);
+    DelTree(ExpandConstant('{localappdata}\VlcUpdater'), True, True, True);
     // Leftover self-update downloads
-    DelTree(AddBackslash(GetEnv('TEMP')) + 'VlcNightlyUpdater', True, True, True);
+    DelTree(AddBackslash(GetEnv('TEMP')) + 'VlcUpdater', True, True, True);
 
     // Notification + click-to-open registration (only exists if background checks were ever turned on)
     RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\AppUserModelId\' + BgAumid);
-    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\vlcnightlyupdater');
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\vlcupdater');
     RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\' + BgAumid);
   end;
 end;
